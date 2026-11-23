@@ -1358,12 +1358,30 @@ function renderUserGamesList() {
     const roleBadge = g.role && !g.role.includes('Any') && !g.role.includes('Будь-яка')
       ? `<span class="badge badge-outline-cyan text-xs" style="font-size: 0.72rem; padding: 2px 7px; border: 1px solid rgba(0,240,255,0.4); border-radius: 4px; color: #00f0ff;">${g.role}</span>`
       : '';
-    const steamBadge = g.steamUrl
-      ? `<a href="${g.steamUrl}" target="_blank" rel="noopener noreferrer" class="badge" style="display:inline-flex; align-items:center; gap:5px; text-decoration:none; padding: 3px 8px; border: 1px solid rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.1); color: #00f0ff; border-radius: 4px; font-size: 0.75rem; font-weight: 600;" title="Відкрити Steam профіль" onclick="event.stopPropagation();">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5l2.77-3.96a3.5 3.5 0 0 1-.22-.38l-3.33 1.37a.64.64 0 0 1-.61-.08.64.64 0 0 1-.23-.58l.78-4.67a3.5 3.5 0 0 1 1.76-2.58l2.46-4.92a.64.64 0 0 1 .57-.35c.24 0 .47.14.58.35l2.45 4.92a3.5 3.5 0 0 1 1.77 2.58l.78 4.67a.64.64 0 0 1-.23.58.64.64 0 0 1-.61.08l-3.33-1.37c-.07.13-.15.26-.22.38l2.77 3.96C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z"/></svg>
-          <span>Steam профіль ↗</span>
-        </a>`
-      : '';
+    const isValorant = (gameTitle || '').toLowerCase() === 'valorant';
+    let steamBadge = '';
+    if (g.steamUrl) {
+      if (isValorant) {
+        const riotHref = g.steamUrl.startsWith('http')
+          ? g.steamUrl
+          : (g.steamUrl.includes('#')
+            ? `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(g.steamUrl)}/overview`
+            : `javascript:void(0)`);
+        steamBadge = `
+          <a href="${riotHref}" target="_blank" rel="noopener noreferrer" class="badge" style="display:inline-flex; align-items:center; gap:5px; text-decoration:none; padding: 3px 8px; border: 1px solid rgba(255, 70, 85, 0.5); background: rgba(255, 70, 85, 0.12); color: #ff4655; border-radius: 4px; font-size: 0.75rem; font-weight: 600;" title="Riot ID / Профіль Valorant" onclick="event.stopPropagation();">
+            <span>🎯 Riot ID: ${escapeSearchHtml(g.steamUrl)} ↗</span>
+          </a>
+        `;
+      } else {
+        const steamHref = g.steamUrl.startsWith('http') ? g.steamUrl : `https://${g.steamUrl}`;
+        steamBadge = `
+          <a href="${steamHref}" target="_blank" rel="noopener noreferrer" class="badge" style="display:inline-flex; align-items:center; gap:5px; text-decoration:none; padding: 3px 8px; border: 1px solid rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.1); color: #00f0ff; border-radius: 4px; font-size: 0.75rem; font-weight: 600;" title="Відкрити Steam профіль" onclick="event.stopPropagation();">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5l2.77-3.96a3.5 3.5 0 0 1-.22-.38l-3.33 1.37a.64.64 0 0 1-.61-.08.64.64 0 0 1-.23-.58l.78-4.67a3.5 3.5 0 0 1 1.76-2.58l2.46-4.92a.64.64 0 0 1 .57-.35c.24 0 .47.14.58.35l2.45 4.92a3.5 3.5 0 0 1 1.77 2.58l.78 4.67a.64.64 0 0 1-.23.58.64.64 0 0 1-.61.08l-3.33-1.37c-.07.13-.15.26-.22.38l2.77 3.96C19.13 20.17 22 16.42 22 12c0-5.52-4.48-10-10-10z"/></svg>
+            <span>Steam профіль ↗</span>
+          </a>
+        `;
+      }
+    }
 
     return `
       <div class="my-game-card">
@@ -1388,6 +1406,24 @@ function renderUserGamesList() {
       </div>
     `;
   }).join('');
+}
+
+function updateGameLinkInputUI(gameTitle) {
+  const label = document.getElementById('add-game-link-label');
+  const input = document.getElementById('add-game-steam-input');
+  const help = document.getElementById('add-game-link-help');
+  if (!label || !input) return;
+
+  const isValorant = (gameTitle || '').toLowerCase() === 'valorant';
+  if (isValorant) {
+    label.innerHTML = '🎯 Riot ID / Профіль Riot (Valorant):';
+    input.placeholder = 'напр: Nickname#EUW або посилання на tracker.gg';
+    if (help) help.textContent = 'Вкажіть ваш Riot ID (Нікнейм#ТЕГ) або посилання на відкритий профіль Riot / Valorant Tracker.';
+  } else {
+    label.innerHTML = '🔗 Посилання на Steam (Steam профіль для гри):';
+    input.placeholder = 'https://steamcommunity.com/id/your_profile';
+    if (help) help.textContent = 'Вкажіть посилання на відкритий профіль Steam для перевірки рангу, годин та відсутності VAC-банів.';
+  }
 }
 
 function openAddGameModal(editId = null) {
@@ -1415,6 +1451,7 @@ function openAddGameModal(editId = null) {
       if (customRow) customRow.style.display = 'none';
       if (customInput) customInput.value = '';
       populateGamePresets(matchedGame, existing.rank || existing.level || existing.mmr, existing.role);
+      updateGameLinkInputUI(matchedGame);
 
       if (mmrInput) mmrInput.value = existing.level || existing.rank || existing.mmr || '100';
       if (steamInput) steamInput.value = existing.steamUrl || existing.steam || '';
@@ -1426,6 +1463,7 @@ function openAddGameModal(editId = null) {
     if (customRow) customRow.style.display = 'none';
     if (customInput) customInput.value = '';
     populateGamePresets('CS2');
+    updateGameLinkInputUI('CS2');
     const firstVal = GAME_LEVEL_PRESETS['CS2'] ? GAME_LEVEL_PRESETS['CS2'][0]?.value : 'Faceit 1-3 (Level 1-3)';
     if (mmrInput) mmrInput.value = firstVal;
     if (steamInput) {
@@ -1453,6 +1491,17 @@ function handleGameSelectChange(val) {
   const mmrInput = document.getElementById('add-game-mmr-input');
   if (presetSelect && mmrInput && presetSelect.value && presetSelect.value !== 'custom') {
     mmrInput.value = presetSelect.value;
+  }
+
+  updateGameLinkInputUI(val);
+
+  const steamInput = document.getElementById('add-game-steam-input');
+  if (steamInput) {
+    if (val === 'Valorant' && steamInput.value.includes('steamcommunity.com')) {
+      steamInput.value = '';
+    } else if (val !== 'Valorant' && !steamInput.value && currentUser && currentUser.steamId && currentUser.steamId.startsWith('http')) {
+      steamInput.value = currentUser.steamId;
+    }
   }
 }
 
@@ -1827,7 +1876,8 @@ function renderAllUsersGrid() {
         ? `<div class="user-game-tags">${user.games.map(g => {
             const name = typeof g === 'object' ? g.game : g;
             const lvl = typeof g === 'object' ? (g.level || g.rank || g.mmr || '') : '';
-            const st = typeof g === 'object' && g.steamUrl ? ' 🔗 Steam' : '';
+            const isVal = typeof g === 'object' && (g.game || '').toLowerCase() === 'valorant';
+            const st = typeof g === 'object' && g.steamUrl ? (isVal ? ' 🎯 Riot ID' : ' 🔗 Steam') : '';
             return `<span class="user-game-tag">🎮 ${name}${lvl ? ' (' + lvl + ')' : ''}${st}</span>`;
           }).join('')}</div>`
         : '<div class="text-xs text-muted">Ігри клієнта: Dota 2, CS2</div>';
@@ -1952,9 +2002,17 @@ async function viewPublicUserProfile(userId) {
       ? user.games.map(g => {
           const gameTitle = typeof g === 'object' ? g.game : g;
           const levelVal = typeof g === 'object' ? (g.level || g.rank || g.mmr || '100') : '100';
-          const steamLink = (typeof g === 'object' && g.steamUrl)
-            ? `<a href="${g.steamUrl}" target="_blank" rel="noopener noreferrer" class="badge" style="border:1px solid rgba(0,240,255,0.4); color:#00f0ff; text-decoration:none; padding:2px 7px; margin-left:6px; font-size:0.75rem;">🔗 Steam профіль ↗</a>`
-            : '';
+          const isVal = typeof g === 'object' && (g.game || '').toLowerCase() === 'valorant';
+          let steamLink = '';
+          if (typeof g === 'object' && g.steamUrl) {
+            if (isVal) {
+              const rUrl = g.steamUrl.startsWith('http') ? g.steamUrl : (g.steamUrl.includes('#') ? `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(g.steamUrl)}/overview` : 'javascript:void(0)');
+              steamLink = `<a href="${rUrl}" target="_blank" rel="noopener noreferrer" class="badge" style="border:1px solid rgba(255,70,85,0.45); color:#ff4655; background:rgba(255,70,85,0.12); text-decoration:none; padding:2px 7px; margin-left:6px; font-size:0.75rem;">🎯 Riot ID ↗</a>`;
+            } else {
+              const sUrl = g.steamUrl.startsWith('http') ? g.steamUrl : `https://${g.steamUrl}`;
+              steamLink = `<a href="${sUrl}" target="_blank" rel="noopener noreferrer" class="badge" style="border:1px solid rgba(0,240,255,0.4); color:#00f0ff; text-decoration:none; padding:2px 7px; margin-left:6px; font-size:0.75rem;">🔗 Steam профіль ↗</a>`;
+            }
+          }
           return `
             <div class="p-2 cyber-box d-flex justify-content-between align-items-center mb-1">
               <span class="d-flex align-items-center gap-1">🎮 <strong>${gameTitle}</strong> ${steamLink}</span>

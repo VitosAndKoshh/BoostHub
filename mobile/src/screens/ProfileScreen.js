@@ -223,13 +223,21 @@ export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth })
     }
   };
 
-  const openSteamLink = (url) => {
+  const openGameProfileLink = (url, game = '') => {
     if (!url) return;
-    const cleanUrl = url.startsWith('http') ? url : `https://${url}`;
+    let cleanUrl = url.trim();
+    const isVal = (game || '').toLowerCase() === 'valorant';
+    if (isVal && !cleanUrl.startsWith('http') && cleanUrl.includes('#')) {
+      cleanUrl = `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(cleanUrl)}/overview`;
+    } else if (!cleanUrl.startsWith('http')) {
+      cleanUrl = `https://${cleanUrl}`;
+    }
     Linking.openURL(cleanUrl).catch(() => {
-      Alert.alert('Помилка', 'Не вдалося відкрити посилання Steam');
+      Alert.alert('Помилка', isVal ? 'Не вдалося відкрити Riot профіль' : 'Не вдалося відкрити посилання Steam');
     });
   };
+
+  const openSteamLink = (url) => openGameProfileLink(url, '');
 
   if (!currentUser) {
     return (
@@ -391,15 +399,27 @@ export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth })
                       </View>
                     </View>
 
-                    {/* Steam Profile Button */}
+                    {/* Steam / Riot Profile Button */}
                     {Boolean(g.steamUrl) && (
                       <TouchableOpacity
-                        style={styles.steamBtn}
-                        onPress={() => openSteamLink(g.steamUrl)}
+                        style={[
+                          styles.steamBtn,
+                          (g.game || '').toLowerCase() === 'valorant' && { borderColor: 'rgba(255, 70, 85, 0.45)', backgroundColor: 'rgba(255, 70, 85, 0.1)' }
+                        ]}
+                        onPress={() => openGameProfileLink(g.steamUrl, g.game)}
                         activeOpacity={0.7}
                       >
-                        <Ionicons name="link-outline" size={13} color={colors.cyan} />
-                        <Text style={styles.steamBtnText}>Steam профіль ↗</Text>
+                        <Ionicons 
+                          name={(g.game || '').toLowerCase() === 'valorant' ? "game-controller-outline" : "link-outline"} 
+                          size={13} 
+                          color={(g.game || '').toLowerCase() === 'valorant' ? '#ff4655' : colors.cyan} 
+                        />
+                        <Text style={[
+                          styles.steamBtnText,
+                          (g.game || '').toLowerCase() === 'valorant' && { color: '#ff4655' }
+                        ]}>
+                          {(g.game || '').toLowerCase() === 'valorant' ? 'Riot профіль / ID ↗' : 'Steam профіль ↗'}
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -473,6 +493,11 @@ export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth })
                       if (GAME_RANK_PRESETS[g]) {
                         setExactLevelInput(GAME_RANK_PRESETS[g][0]);
                       }
+                      if (g === 'Valorant' && steamUrlInput.includes('steamcommunity.com')) {
+                        setSteamUrlInput('');
+                      } else if (g !== 'Valorant' && !steamUrlInput && currentUser?.steamId?.startsWith('http')) {
+                        setSteamUrlInput(currentUser.steamId);
+                      }
                     }}
                   >
                     <Text style={[styles.modalGameChipText, selectedGameName === g && styles.modalGameChipTextActive]}>
@@ -514,14 +539,20 @@ export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth })
                 />
               </View>
 
-              {/* Steam Profile Link Input */}
+              {/* Steam / Riot Profile Link Input */}
               <View style={styles.modalInputGroup}>
-                <Text style={styles.inputFieldLabel}>🔗 Посилання на Steam (Steam профіль для гри):</Text>
+                <Text style={styles.inputFieldLabel}>
+                  {selectedGameName === 'Valorant' 
+                    ? '🎯 Riot ID / Профіль Riot (Valorant):' 
+                    : '🔗 Посилання на Steam (Steam профіль для гри):'}
+                </Text>
                 <TextInput
                   style={styles.modalTextInput}
                   value={steamUrlInput}
                   onChangeText={setSteamUrlInput}
-                  placeholder="https://steamcommunity.com/id/your_profile"
+                  placeholder={selectedGameName === 'Valorant' 
+                    ? 'напр: Nickname#EUW або посилання на tracker.gg' 
+                    : 'https://steamcommunity.com/id/your_profile'}
                   placeholderTextColor={colors.textDim}
                   autoCapitalize="none"
                 />

@@ -85,6 +85,11 @@ io.on('connection', (socket) => {
   });
 });
 
+// Search Page Route
+app.get('/search', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'search.html'));
+});
+
 // Fallback for SPA routing
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));

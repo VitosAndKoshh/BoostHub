@@ -461,9 +461,19 @@
       "rating": 5,
       "completedOrders": 0,
       "rankTitle": "",
-      "games": [],
+      "games": [
+        {
+          "id": "gm_1794943053468",
+          "game": "Dota 2",
+          "mmr": "Herald (100-750 MMR)",
+          "level": "Herald (100-750 MMR)",
+          "rank": "Herald (100-750 MMR)",
+          "role": "Carry / Mid",
+          "steamUrl": "https://steamcommunity.com/id/sanya_pro_player"
+        }
+      ],
       "createdAt": "2026-09-02T13:49:14.581Z",
-      "updatedAt": "2026-11-16T18:58:17.303Z",
+      "updatedAt": "2026-11-17T19:17:53.319Z",
       "steamId": "https://steamcommunity.com/id/sanya_pro_player",
       "boosterVerification": "None",
       "balance": 150,
@@ -1792,6 +1802,62 @@
     }
   ],
   "orders": [
+    {
+      "id": "ORD-1345",
+      "clientId": "usr_client",
+      "clientName": "Alex_Gamer",
+      "clientDiscord": "AlexGamer#7721",
+      "boosterId": null,
+      "boosterName": null,
+      "gameId": "cs2",
+      "gameName": "CS2",
+      "serviceType": "faceit_boost",
+      "title": "CS2: Буст FACEIT",
+      "currentRank": "Level 1 (800 ELO)",
+      "targetRank": "Level 3 (1100 ELO)",
+      "currentRankValue": 0,
+      "targetRankValue": 0,
+      "progressRank": "Level 1 (800 ELO)",
+      "progressRankValue": 0,
+      "progressPercent": 0,
+      "price": 16,
+      "currency": "USD",
+      "priceUAH": 660,
+      "status": "paid",
+      "paymentStatus": "verified",
+      "paymentMethod": "card",
+      "options": {
+        "duo": false,
+        "turbo": false,
+        "stream": false,
+        "matches": 5,
+        "isCustomPrice": false,
+        "originalCalculatedPrice": 16
+      },
+      "accountCredentials": {},
+      "streamUrl": null,
+      "createdAt": "2026-11-18T12:16:18.428Z",
+      "updatedAt": "2026-11-18T12:16:18.429Z",
+      "acceptedAt": null,
+      "completedAt": null,
+      "timeline": [
+        {
+          "time": "2026-11-18T12:16:18.428Z",
+          "text": "Замовлення створено клієнтом Alex_Gamer"
+        },
+        {
+          "time": "2026-11-18T12:16:18.428Z",
+          "text": "Оплату підтверджено (Онлайн-оплата). Очікує бустера."
+        }
+      ],
+      "isCustomPrice": false,
+      "originalCalculatedPrice": 16,
+      "boosterAgreedPrice": null,
+      "boosterAgreedAt": null,
+      "declinedBoosters": [],
+      "partialClose": null,
+      "closedBy": null
+    },
     {
       "id": "ORD-1404",
       "clientId": "usr_client",
@@ -3929,6 +3995,15 @@
       "senderRole": "booster",
       "text": "Привіт! Я твій бустер lox. Я прийняв замовлення і незабаром розпочну гру!",
       "timestamp": "2026-11-09T15:55:08.612Z"
+    },
+    {
+      "id": "msg_1795004178450",
+      "orderId": "ORD-1345",
+      "senderId": "system",
+      "senderName": "CyberBoost Bot",
+      "senderRole": "system",
+      "text": "Замовлення ORD-1345 успішно створено! Бустера буде призначено протягом 10-15 хвилин. Ви можете залишати додаткові побажання тут.",
+      "timestamp": "2026-11-18T12:16:18.451Z"
     }
   ],
   "promoCodes": [

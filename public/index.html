@@ -48,32 +48,32 @@
                   <span class="game-drop-badge-icon badge-lol">⚔️</span>
                   <span class="game-drop-name">League of Legends</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('pubg_mobile')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('pubg_mobile')">
                   <span class="game-drop-badge-icon badge-pubg-m">📱</span>
                   <span class="game-drop-name">PUBG Mobile</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('pubg')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('pubg')">
                   <span class="game-drop-badge-icon badge-pubg">💣</span>
                   <span class="game-drop-name">PUBG</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('roblox')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('roblox')">
                   <span class="game-drop-badge-icon badge-roblox">🧱</span>
                   <span class="game-drop-name">Roblox</span>
                   <span class="game-drop-arrow">›</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('mobile_legends')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('mobile_legends')">
                   <span class="game-drop-badge-icon badge-ml">📲</span>
                   <span class="game-drop-name">Mobile Legends</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('gta5')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('gta5')">
                   <span class="game-drop-badge-icon badge-gta5">🚗</span>
                   <span class="game-drop-name">Grand Theft Auto V</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('apex')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('apex')">
                   <span class="game-drop-badge-icon badge-apex">🎯</span>
                   <span class="game-drop-name">Apex Legends</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('wow_classic')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('wow_classic')">
                   <span class="game-drop-badge-icon badge-wowc">⚔️</span>
                   <span class="game-drop-name">WOW Classic</span>
                 </a>
@@ -94,27 +94,27 @@
                   <span class="game-drop-badge-icon badge-val">🎯</span>
                   <span class="game-drop-name">Valorant</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('fortnite')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('fortnite')">
                   <span class="game-drop-badge-icon badge-fn">🏹</span>
                   <span class="game-drop-name">Fortnite</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('minecraft')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('minecraft')">
                   <span class="game-drop-badge-icon badge-mc">⛏️</span>
                   <span class="game-drop-name">Minecraft</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('brawl_stars')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('brawl_stars')">
                   <span class="game-drop-badge-icon badge-bs">⭐</span>
                   <span class="game-drop-name">Brawl Stars</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('clash')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('clash')">
                   <span class="game-drop-badge-icon badge-clash">🏰</span>
                   <span class="game-drop-name">Clash of Clans</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('wow')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('wow')">
                   <span class="game-drop-badge-icon badge-wow">🐉</span>
                   <span class="game-drop-name">World of Warcraft</span>
                 </a>
-                <a href="#catalog" class="game-drop-item" onclick="selectSiteGame('rocket_league')">
+                <a href="#calculator" class="game-drop-item" onclick="selectSiteGame('rocket_league')">
                   <span class="game-drop-badge-icon badge-rl">🏎️</span>
                   <span class="game-drop-name">Rocket League</span>
                 </a>
@@ -183,17 +183,21 @@
         <button class="ticker-item" onclick="selectSiteGame('fortnite')">Fortnite</button>
       </div>
 
-      <!-- Subtitle (matching Image 1) -->
+      <!-- Subtitle -->
       <div class="hero-category-subline">
-        <span>Ігрові послуги преміум-класу</span> • <span>Акаунти</span> • <span>Скіни</span>
+        <span>Ігрові послуги преміум-класу</span>
       </div>
 
       <!-- Prominent Search Bar (matching Image) -->
       <div class="hero-main-search-wrap" id="hero-main-search-wrap">
         <div class="hero-main-search-box" id="hero-main-search-box">
           <span class="search-glass-icon">🔍</span>
-          <input type="text" id="hero-game-search-input" class="hero-main-search-input" placeholder="Пошук по грі або послузі..." oninput="handleHeroGameSearch(this.value)" onfocus="openHeroSearchDropdown()" onclick="openHeroSearchDropdown()" autocomplete="off" />
+          <input type="text" id="hero-game-search-input" class="hero-main-search-input" placeholder="Пошук по грі або послузі..." oninput="handleHeroGameSearch(this.value)" onfocus="openHeroSearchDropdown()" onclick="openHeroSearchDropdown()" onkeydown="if(event.key==='Enter') submitHeroSearch()" autocomplete="off" />
           <span class="search-gamepad-icon">🎮</span>
+          <button type="button" class="hero-search-submit-btn" onclick="submitHeroSearch()" title="Шукати на окремій сторінці">
+            <span>Знайти</span>
+            <span class="btn-arrow">➔</span>
+          </button>
         </div>
 
         <!-- Rich Game & Services Search Dropdown -->
@@ -202,26 +206,6 @@
             <!-- Dynamically populated by app.js -->
           </div>
         </div>
-      </div>
-
-      <!-- Quick Action Category Buttons (matching Image 1) -->
-      <div class="hero-quick-features">
-        <button class="quick-feature-btn" onclick="filterHeroCatalog('boost')">
-          <span class="qf-icon">🚀</span>
-          <span class="qf-text">Буст рейтингу</span>
-        </button>
-        <button class="quick-feature-btn" onclick="filterHeroCatalog('accounts')">
-          <span class="qf-icon">👑</span>
-          <span class="qf-text">Ігрові акаунти</span>
-        </button>
-        <button class="quick-feature-btn" onclick="filterHeroCatalog('skins')">
-          <span class="qf-icon">🗡️</span>
-          <span class="qf-text">Скіни CS2</span>
-        </button>
-        <button class="quick-feature-btn" onclick="filterHeroCatalog('packages')">
-          <span class="qf-icon">📦</span>
-          <span class="qf-text">Пакети бустингу</span>
-        </button>
       </div>
 
       <!-- Quick Platform Stats Bar -->
@@ -377,31 +361,6 @@
     </div>
   </section>
 
-  <!-- 5. Services Catalog Section (Visible AFTER /reg or /login) -->
-  <section id="catalog" class="section-wrapper" style="display: none;">
-    <div class="section-header">
-      <h2 class="section-title" data-i18n="catalog_title">КАТАЛОГ ГОТОВИХ ПОСЛУГ</h2>
-      <p class="section-subtitle" data-i18n="catalog_subtitle">
-        Калібрування, пакети перемог, коучинг від про-гравців та індивідуальні завдання
-      </p>
-    </div>
-
-    <!-- Category Filter Buttons -->
-    <div class="catalog-filter-row">
-      <button class="cat-filter-btn active" data-category="all" onclick="filterCatalog('all')" data-i18n="cat_all">Усі послуги</button>
-      <button class="cat-filter-btn" data-category="valorant" onclick="filterCatalog('valorant')" data-i18n="cat_valorant">Valorant</button>
-      <button class="cat-filter-btn" data-category="cs2" onclick="filterCatalog('cs2')" data-i18n="cat_cs2">CS2</button>
-      <button class="cat-filter-btn" data-category="lol" onclick="filterCatalog('lol')" data-i18n="cat_lol">LoL</button>
-      <button class="cat-filter-btn" data-category="dota2" onclick="filterCatalog('dota2')" data-i18n="cat_dota2">Dota 2</button>
-      <button class="cat-filter-btn" data-category="coaching" onclick="filterCatalog('coaching')" data-i18n="cat_coaching">Коучинг</button>
-      <button class="cat-filter-btn" data-category="placement" onclick="filterCatalog('placement')" data-i18n="cat_placement">Калібрування</button>
-    </div>
-
-    <!-- Services Grid -->
-    <div id="catalog-grid" class="catalog-grid">
-      <!-- Populated by catalog.js -->
-    </div>
-  </section>
 
   <!-- 6. Guarantees & Trust Section -->
   <section id="guarantees" class="section-wrapper">
@@ -1265,18 +1224,9 @@
           <div class="mb-3">
             <label class="form-label text-xs fw-bold text-cyan">🎮 Оберіть гру (Game):</label>
             <select id="add-game-select" class="form-select" onchange="handleGameSelectChange(this.value)" required>
-              <option value="Dota 2">🛡️ Dota 2</option>
               <option value="CS2">💣 Counter-Strike 2 (CS2)</option>
+              <option value="Dota 2">🛡️ Dota 2</option>
               <option value="Valorant">🎯 Valorant</option>
-              <option value="Apex">🔥 Apex Legends</option>
-              <option value="League of Legends">⚔️ League of Legends</option>
-              <option value="Fortnite">🏹 Fortnite</option>
-              <option value="Rocket League">🏎️ Rocket League</option>
-              <option value="Overwatch 2">🔫 Overwatch 2</option>
-              <option value="World of Warcraft">🐉 World of Warcraft</option>
-              <option value="PUBG">📱 PUBG / PUBG Mobile</option>
-              <option value="Brawl Stars">⭐ Brawl Stars</option>
-              <option value="custom">🎮 Інша гра (Вказати свою)...</option>
             </select>
           </div>
 

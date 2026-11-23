@@ -95,25 +95,20 @@ function updateUserAuthUI() {
   const authNav = document.getElementById('nav-user-area');
   const navLinksContainer = document.getElementById('main-nav-links');
 
-  // Toggle calculator & catalog visibility: ONLY visible AFTER /reg or /login!
+  // Toggle calculator visibility: ONLY visible AFTER /reg or /login!
   const calcSection = document.getElementById('calculator');
-  const catalogSection = document.getElementById('catalog');
 
   if (currentUser) {
     if (calcSection) calcSection.style.display = 'block';
-    if (catalogSection) catalogSection.style.display = 'block';
   } else {
     if (calcSection) calcSection.style.display = 'none';
-    if (catalogSection) catalogSection.style.display = 'none';
   }
 
-  // Update navbar links: only show Бустинг, Акаунти, Скіни CS2, Мій профіль AFTER registration and login!
+  // Update navbar links: only show Бустинг, Гарантії, Відгуки, Мій профіль AFTER registration and login!
   if (navLinksContainer) {
     if (currentUser) {
       navLinksContainer.innerHTML = `
         <a class="nav-link" href="#calculator">🚀 Бустинг</a>
-        <a class="nav-link" href="#catalog" onclick="filterHeroCatalog('accounts')">👑 Акаунти</a>
-        <a class="nav-link" href="#catalog" onclick="filterHeroCatalog('skins')">🗡️ Скіни CS2</a>
         <a class="nav-link" href="#guarantees" data-i18n="nav_guarantee">Гарантії</a>
         <a class="nav-link" href="#reviews" data-i18n="nav_reviews">Відгуки</a>
         <a class="nav-link text-gold fw-bold" href="javascript:void(0)" onclick="openUserProfileModal('settings')">👤 Мій профіль</a>
@@ -1413,20 +1408,13 @@ function openAddGameModal(editId = null) {
       if (title) title.textContent = '✏️ Редагувати рівень гри (Edit Game Level)';
       if (idInput) idInput.value = editId;
 
-      const knownOptions = ['Dota 2', 'CS2', 'Valorant', 'Apex', 'League of Legends', 'Fortnite', 'Rocket League', 'Overwatch 2', 'World of Warcraft', 'PUBG', 'Brawl Stars'];
-      const matchedGame = knownOptions.find(opt => opt.toLowerCase() === (existing.game || '').toLowerCase()) || (knownOptions.includes(existing.game) ? existing.game : null);
+      const knownOptions = ['CS2', 'Dota 2', 'Valorant'];
+      const matchedGame = knownOptions.find(opt => opt.toLowerCase() === (existing.game || '').toLowerCase()) || (knownOptions.includes(existing.game) ? existing.game : 'CS2');
 
-      if (matchedGame) {
-        if (select) select.value = matchedGame;
-        if (customRow) customRow.style.display = 'none';
-        if (customInput) customInput.value = '';
-        populateGamePresets(matchedGame, existing.rank || existing.level || existing.mmr, existing.role);
-      } else {
-        if (select) select.value = 'custom';
-        if (customRow) customRow.style.display = 'block';
-        if (customInput) customInput.value = existing.game;
-        populateGamePresets('custom', existing.rank || existing.level || existing.mmr, existing.role);
-      }
+      if (select) select.value = matchedGame;
+      if (customRow) customRow.style.display = 'none';
+      if (customInput) customInput.value = '';
+      populateGamePresets(matchedGame, existing.rank || existing.level || existing.mmr, existing.role);
 
       if (mmrInput) mmrInput.value = existing.level || existing.rank || existing.mmr || '100';
       if (steamInput) steamInput.value = existing.steamUrl || existing.steam || '';
@@ -1434,11 +1422,11 @@ function openAddGameModal(editId = null) {
   } else {
     if (title) title.textContent = '🎮 Додати гру та рівень (+ Add Game Level)';
     if (idInput) idInput.value = '';
-    if (select) select.value = 'Dota 2';
+    if (select) select.value = 'CS2';
     if (customRow) customRow.style.display = 'none';
     if (customInput) customInput.value = '';
-    populateGamePresets('Dota 2');
-    const firstVal = GAME_LEVEL_PRESETS['Dota 2'][0]?.value || 'Рекрут (Herald 100-750 MMR)';
+    populateGamePresets('CS2');
+    const firstVal = GAME_LEVEL_PRESETS['CS2'] ? GAME_LEVEL_PRESETS['CS2'][0]?.value : 'Faceit 1-3 (Level 1-3)';
     if (mmrInput) mmrInput.value = firstVal;
     if (steamInput) {
       steamInput.value = (currentUser && currentUser.steamId && currentUser.steamId.startsWith('http')) ? currentUser.steamId : '';
@@ -2088,13 +2076,12 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🛡️',
     calcKey: 'dota2',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
       { label: 'Буст MMR в Dota 2', type: 'calc', target: 'dota2' },
-      { label: 'Буст Калибровки в Dota 2', type: 'catalog', param: 'placement' },
-      { label: 'Отыгрыш Низкого приоритета в Dota 2', type: 'catalog', param: 'all' },
-      { label: 'Буст Порядочности в Dota 2', type: 'catalog', param: 'all' },
-      { label: 'Тренировки в Dota 2', type: 'catalog', param: 'coaching' },
-      { label: 'Фарм жетонів рольового пошуку Dota 2', type: 'catalog', param: 'all' }
+      { label: 'Буст Калибровки в Dota 2', type: 'calc', target: 'dota2' },
+      { label: 'Отыгрыш Низкого приоритета в Dota 2', type: 'calc', target: 'dota2' },
+      { label: 'Буст Порядочности в Dota 2', type: 'calc', target: 'dota2' },
+      { label: 'Тренировки в Dota 2', type: 'calc', target: 'dota2' },
+      { label: 'Фарм жетонів рольового пошуку Dota 2', type: 'calc', target: 'dota2' }
     ]
   },
   {
@@ -2104,14 +2091,13 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '💣',
     calcKey: 'cs2_faceit',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
       { label: 'Буст FACEIT в CS2', type: 'calc', target: 'cs2_faceit' },
-      { label: 'Калибровка Faceit в Counter-Strike 2', type: 'catalog', param: 'placement' },
-      { label: 'Буст Premier в Counter-Strike 2', type: 'catalog', param: 'wins' },
-      { label: 'Буст Competitive в Counter-Strike 2', type: 'catalog', param: 'wins' },
-      { label: 'Буст Калибровки Premier в Counter-Strike 2', type: 'catalog', param: 'placement' },
-      { label: 'Буст Калибровки Competitive в Counter-Strike 2', type: 'catalog', param: 'placement' },
-      { label: 'Тренировки в CS2', type: 'catalog', param: 'coaching' }
+      { label: 'Калибровка Faceit в Counter-Strike 2', type: 'calc', target: 'cs2_faceit' },
+      { label: 'Буст Premier в Counter-Strike 2', type: 'calc', target: 'cs2_faceit' },
+      { label: 'Буст Competitive в Counter-Strike 2', type: 'calc', target: 'cs2_faceit' },
+      { label: 'Буст Калибровки Premier в Counter-Strike 2', type: 'calc', target: 'cs2_faceit' },
+      { label: 'Буст Калибровки Competitive в Counter-Strike 2', type: 'calc', target: 'cs2_faceit' },
+      { label: 'Тренировки в CS2', type: 'calc', target: 'cs2_faceit' }
     ]
   },
   {
@@ -2121,12 +2107,11 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '⚔️',
     calcKey: 'lol',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
-      { label: 'Буст Solo/Duo в League of Legends', type: 'catalog', param: 'lol' },
-      { label: 'Калибровка в League of Legends', type: 'catalog', param: 'placement' },
-      { label: 'Буст побед в League of Legends', type: 'catalog', param: 'wins' },
-      { label: 'Тренировки (Коучинг) в LoL', type: 'catalog', param: 'coaching' },
-      { label: 'Прокачка уровня в LoL', type: 'catalog', param: 'all' }
+      { label: 'Буст Solo/Duo в League of Legends', type: 'calc', target: 'lol' },
+      { label: 'Калибровка в League of Legends', type: 'calc', target: 'lol' },
+      { label: 'Буст побед в League of Legends', type: 'calc', target: 'lol' },
+      { label: 'Тренировки (Коучинг) в LoL', type: 'calc', target: 'lol' },
+      { label: 'Прокачка уровня в LoL', type: 'calc', target: 'lol' }
     ]
   },
   {
@@ -2136,12 +2121,11 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🎯',
     calcKey: 'valorant',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
       { label: 'Буст ранга в Valorant (Iron - Radiant)', type: 'calc', target: 'valorant' },
-      { label: 'Калибровка нового акта в Valorant', type: 'catalog', param: 'placement' },
+      { label: 'Калибровка нового акта в Valorant', type: 'calc', target: 'valorant' },
       { label: 'Duo буст без передачи аккаунта', type: 'calc', target: 'valorant' },
-      { label: 'Тренировки от Radiant', type: 'catalog', param: 'coaching' },
-      { label: 'Пакет побед в Valorant', type: 'catalog', param: 'wins' }
+      { label: 'Тренировки от Radiant', type: 'calc', target: 'valorant' },
+      { label: 'Пакет побед в Valorant', type: 'calc', target: 'valorant' }
     ]
   },
   {
@@ -2151,11 +2135,10 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🏰',
     calcKey: 'wow',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
-      { label: 'Буст Mythic+ подземелий', type: 'catalog', param: 'all' },
-      { label: 'Рейды и золото WoW', type: 'catalog', param: 'all' },
-      { label: 'Прокачка уровня персонажа 1-80', type: 'catalog', param: 'all' },
-      { label: 'PvP Арена рейтинг', type: 'catalog', param: 'all' }
+      { label: 'Буст Mythic+ подземелий', type: 'calc', target: 'wow' },
+      { label: 'Рейды и золото WoW', type: 'calc', target: 'wow' },
+      { label: 'Прокачка уровня персонажа 1-80', type: 'calc', target: 'wow' },
+      { label: 'PvP Арена рейтинг', type: 'calc', target: 'wow' }
     ]
   },
   {
@@ -2165,10 +2148,9 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🔥',
     calcKey: 'apex',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
-      { label: 'Буст ранга Predator / Master', type: 'catalog', param: 'all' },
-      { label: 'Бейджи 20 Kills / 4000 DMG', type: 'catalog', param: 'all' },
-      { label: 'Калибровка и победы в Apex', type: 'catalog', param: 'placement' }
+      { label: 'Буст ранга Predator / Master', type: 'calc', target: 'apex' },
+      { label: 'Бейджи 20 Kills / 4000 DMG', type: 'calc', target: 'apex' },
+      { label: 'Калибровка и победы в Apex', type: 'calc', target: 'apex' }
     ]
   },
   {
@@ -2178,9 +2160,8 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🚗',
     calcKey: 'gta5',
     services: [
-      { label: '👑 Аккаунты GTA Online', type: 'catalog', param: 'accounts', isAccount: true },
-      { label: 'Прокачка денег и уровней', type: 'catalog', param: 'all' },
-      { label: 'Разблокировка предметов и авто', type: 'catalog', param: 'all' }
+      { label: 'Прокачка денег и уровней', type: 'calc', target: 'gta5' },
+      { label: 'Разблокировка предметов и авто', type: 'calc', target: 'gta5' }
     ]
   },
   {
@@ -2190,9 +2171,8 @@ const HERO_SEARCH_GAMES = [
     iconSymbol: '🎩',
     calcKey: 'mafia',
     services: [
-      { label: '👑 Аккаунты', type: 'catalog', param: 'accounts', isAccount: true },
-      { label: 'Прохождение сюжета и миссий', type: 'catalog', param: 'all' },
-      { label: 'Трофеи и достижения 100%', type: 'catalog', param: 'all' }
+      { label: 'Прохождение сюжета и миссий', type: 'calc', target: 'mafia' },
+      { label: 'Трофеи и достижения 100%', type: 'calc', target: 'mafia' }
     ]
   }
 ];
@@ -2233,13 +2213,13 @@ function renderHeroSearchDropdown(query = '') {
       <div class="search-empty-results">
         <div style="font-size: 1.8rem; margin-bottom: 6px;">🔍</div>
         <div>За запитом <strong>«${escapeSearchHtml(query)}»</strong> нічого не знайдено</div>
-        <div class="text-xs text-muted mt-2">Спробуйте ввести назву гри (напр: Dota 2, CS2, Valorant) або послугу (MMR, Faceit, Акаунти, Калібровка)</div>
+        <div class="text-xs text-muted mt-2">Спробуйте ввести назву гри (напр: Dota 2, CS2, Valorant) або послугу (MMR, Faceit, Premier, Калібровка)</div>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = filteredGames.map(game => {
+  const listHtml = filteredGames.map(game => {
     return `
       <div class="search-game-block">
         <div class="search-game-header" onclick="selectSearchGame('${game.id}', '${game.name}')" title="Перейти до послуг ${game.name}">
@@ -2267,7 +2247,23 @@ function renderHeroSearchDropdown(query = '') {
       </div>
     `;
   }).join('');
+
+  const footerHtml = `
+    <div class="search-dropdown-footer" onclick="submitHeroSearch()" title="Відкрити окрему сторінку пошуку">
+      <span>🔎 Відкрити всі результати на окремій сторінці</span>
+      <span class="search-dropdown-footer-arrow">➔</span>
+    </div>
+  `;
+
+  container.innerHTML = listHtml + footerHtml;
 }
+
+function submitHeroSearch() {
+  const input = document.getElementById('hero-game-search-input');
+  const query = (input ? input.value : '').trim();
+  window.location.href = `/search.html?q=${encodeURIComponent(query)}`;
+}
+window.submitHeroSearch = submitHeroSearch;
 
 function escapeSearchHtml(str) {
   if (!str) return '';
@@ -2300,44 +2296,18 @@ function selectSearchPill(gameId, serviceType, param, label) {
     return;
   }
 
-  if (param === 'accounts' || param === 'skins') {
-    if (typeof filterHeroCatalog === 'function') {
-      filterHeroCatalog(param);
-    }
-    return;
+  const calcKey = (gameId === 'cs2') ? 'cs2_faceit' : (target || param || gameId);
+  if (typeof switchCalcGame === 'function') {
+    switchCalcGame(calcKey);
   }
-
-  if (serviceType === 'calc') {
-    const calcKey = param || (gameId === 'cs2' ? 'cs2_faceit' : gameId);
-    if (typeof switchCalcGame === 'function') {
-      switchCalcGame(calcKey);
-    }
-    const calcEl = document.getElementById('calculator');
-    if (calcEl) calcEl.scrollIntoView({ behavior: 'smooth' });
-    if (typeof notify !== 'undefined' && notify.show) {
-      notify.show({
-        title: label || '🚀 Бустинг',
-        message: 'Калькулятор налаштовано! Оберіть бажаний ранг.',
-        type: 'info'
-      });
-    }
-    return;
-  }
-
-  if (serviceType === 'catalog') {
-    if (typeof filterCatalog === 'function') {
-      filterCatalog(param || 'all');
-    }
-    const catalogEl = document.getElementById('catalog');
-    if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth' });
-    if (typeof notify !== 'undefined' && notify.show) {
-      notify.show({
-        title: label || '🎮 Каталог послуг',
-        message: 'Каталог відкрито за обраною категорією!',
-        type: 'info'
-      });
-    }
-    return;
+  const calcEl = document.getElementById('calculator');
+  if (calcEl) calcEl.scrollIntoView({ behavior: 'smooth' });
+  if (typeof notify !== 'undefined' && notify.show) {
+    notify.show({
+      title: label || '🚀 Бустинг',
+      message: 'Калькулятор налаштовано! Оберіть бажаний ранг.',
+      type: 'info'
+    });
   }
 
   selectSiteGame(gameId);
@@ -2450,24 +2420,16 @@ function selectSiteGame(gameKey) {
     return;
   }
 
-  // If game is in catalog services (e.g. lol, coaching, etc.)
-  if (typeof filterCatalog === 'function') {
-    if (gameKey === 'lol') {
-      filterCatalog('lol');
-    } else {
-      filterCatalog('all');
-    }
-  }
-
-  const catalogSection = document.getElementById('catalog');
-  if (catalogSection) {
-    catalogSection.scrollIntoView({ behavior: 'smooth' });
+  // Other games - switch or scroll to calculator
+  const calcSection = document.getElementById('calculator');
+  if (calcSection) {
+    calcSection.scrollIntoView({ behavior: 'smooth' });
   }
 
   if (typeof notify !== 'undefined' && notify.show) {
     notify.show({
       title: `🎮 ${gameName}`,
-      message: 'Перегляньте доступні послуги, акаунти або зверніться до онлайн-консультанта!',
+      message: 'Оберіть гру та налаштуйте параметри бустингу в калькуляторі!',
       type: 'info'
     });
   }
@@ -2479,7 +2441,7 @@ function filterHeroCatalog(category) {
     if (typeof notify !== 'undefined' && notify.show) {
       notify.show({
         title: '🔒 Потрібна авторизація',
-        message: 'Калькулятор рангів та каталог послуг відкриваються після реєстрації (/reg) або входу (/login)!',
+        message: 'Калькулятор рангів відкривається після реєстрації (/reg) або входу (/login)!',
         type: 'info'
       });
     }
@@ -2487,46 +2449,22 @@ function filterHeroCatalog(category) {
     return;
   }
 
-  if (category === 'boost') {
-    const calc = document.getElementById('calculator');
-    if (calc) calc.scrollIntoView({ behavior: 'smooth' });
+  const calc = document.getElementById('calculator');
+  if (calc) calc.scrollIntoView({ behavior: 'smooth' });
+
+  if (category === 'packages') {
+    if (typeof notify !== 'undefined' && notify.show) {
+      notify.show({
+        title: '📦 Пакети бустингу',
+        message: 'Калькулятор розраховує повні пакети бусту та калібрування!',
+        type: 'info'
+      });
+    }
+  } else {
     if (typeof notify !== 'undefined' && notify.show) {
       notify.show({
         title: '🚀 Буст рейтингу',
         message: 'Оберіть гру та поточний ранг у калькуляторі нижче!',
-        type: 'info'
-      });
-    }
-    return;
-  }
-
-  const catSection = document.getElementById('catalog');
-  if (catSection) catSection.scrollIntoView({ behavior: 'smooth' });
-
-  if (category === 'accounts') {
-    if (typeof filterCatalog === 'function') filterCatalog('all');
-    if (typeof notify !== 'undefined' && notify.show) {
-      notify.show({
-        title: '👑 Ігрові акаунти',
-        message: 'Доступні перевірені акаунти з моментальною передачею даних.',
-        type: 'info'
-      });
-    }
-  } else if (category === 'skins') {
-    if (typeof filterCatalog === 'function') filterCatalog('cs2');
-    if (typeof notify !== 'undefined' && notify.show) {
-      notify.show({
-        title: '🗡️ Скіни CS2',
-        message: 'Перевірте доступні скіни та інвентар CS2 у каталозі.',
-        type: 'info'
-      });
-    }
-  } else if (category === 'packages') {
-    if (typeof filterCatalog === 'function') filterCatalog('placement');
-    if (typeof notify !== 'undefined' && notify.show) {
-      notify.show({
-        title: '📦 Пакети бустингу',
-        message: 'Калібрування та пакетні замовлення за вигідною ціною.',
         type: 'info'
       });
     }

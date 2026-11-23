@@ -25,22 +25,15 @@ const STATUS_OPTIONS = [
 ];
 
 const PRESET_GAMES = [
-  'Dota 2',
   'CS2',
+  'Dota 2',
   'Valorant',
-  'Apex Legends',
-  'League of Legends',
-  'Fortnite',
-  'Rocket League',
-  'Overwatch 2',
 ];
 
 const GAME_RANK_PRESETS = {
-  'Dota 2': ['Herald (100-750 MMR)', 'Guardian (770-1530 MMR)', 'Crusader (1540-2300 MMR)', 'Archon (2310-3070 MMR)', 'Legend (3080-3840 MMR)', 'Ancient (3850-4610 MMR)', 'Divine (4620-5410 MMR)', 'Immortal (6000+ MMR)'],
   'CS2': ['Silver 1 - Elite', 'Gold Nova 1 - Master', 'Master Guardian 1 - Elite', 'Distinguished Master Guardian', 'Legendary Eagle Master', 'Supreme / Global Elite', 'Faceit 1-3 (Level 1-3)', 'Faceit 4-7 (Level 4-7)', 'Faceit 8-9 (Level 8-9)', 'Faceit 10 (2000-2500 ELO)', 'Faceit 10 (2500+ ELO)'],
+  'Dota 2': ['Herald (100-750 MMR)', 'Guardian (770-1530 MMR)', 'Crusader (1540-2300 MMR)', 'Archon (2310-3070 MMR)', 'Legend (3080-3840 MMR)', 'Ancient (3850-4610 MMR)', 'Divine (4620-5410 MMR)', 'Immortal (6000+ MMR)'],
   'Valorant': ['Iron 1-3', 'Bronze 1-3', 'Silver 1-3', 'Gold 1-3', 'Platinum 1-3', 'Diamond 1-3', 'Ascendant 1-3', 'Immortal 1-3', 'Radiant'],
-  'Apex Legends': ['Rookie', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Apex Predator'],
-  'League of Legends': ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster', 'Challenger'],
 };
 
 export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth }) {
@@ -132,16 +125,16 @@ export default function ProfileScreen({ currentUser, onUpdateUser, onOpenAuth })
   const openAddGameModal = (gameObj = null) => {
     if (gameObj) {
       setEditingGameId(gameObj.id);
-      setSelectedGameName(gameObj.game || 'Dota 2');
-      setExactLevelInput(gameObj.level || gameObj.rank || gameObj.mmr || '100');
+      setSelectedGameName(gameObj.game || 'CS2');
+      setExactLevelInput(gameObj.level || gameObj.rank || gameObj.mmr || (GAME_RANK_PRESETS['CS2'] ? GAME_RANK_PRESETS['CS2'][0] : 'Silver 1 - Elite'));
       setSteamUrlInput(gameObj.steamUrl || '');
       setRoleInput(gameObj.role || '');
     } else {
       setEditingGameId(null);
-      setSelectedGameName('Dota 2');
-      setExactLevelInput(GAME_RANK_PRESETS['Dota 2'] ? GAME_RANK_PRESETS['Dota 2'][0] : '100 MMR');
+      setSelectedGameName('CS2');
+      setExactLevelInput(GAME_RANK_PRESETS['CS2'] ? GAME_RANK_PRESETS['CS2'][0] : 'Silver 1 - Elite');
       setSteamUrlInput(currentUser?.steamId?.startsWith('http') ? currentUser.steamId : '');
-      setRoleInput('Carry / Mid');
+      setRoleInput('');
     }
     setGameModalVisible(true);
   };

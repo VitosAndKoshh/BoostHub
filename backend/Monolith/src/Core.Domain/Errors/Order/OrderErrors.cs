@@ -24,4 +24,16 @@ public static class OrderErrors
 
     public static Error InvalidStatusTransition =>
         new(OrderCodes.InvalidStatusTransition, ErrorType.Conflict, "Invalid order status transition");
+    
+    public static Error NotFound =>
+        new(OrderCodes.NotFound, ErrorType.NotFound, "Order not found");
+    
+    public static Error NotOrderBooster =>
+        new(OrderCodes.NotOrderBooster, ErrorType.Conflict, "Order is not a booster order");
+    
+    public static Error NotOrderCustomer =>
+        new(OrderCodes.NotOrderCustomer, ErrorType.Conflict, "Order is not a customer order");
+
+    public static Error NotFoundConfirmation =>
+        new(OrderCodes.NotFoundConfirmation, ErrorType.NotFound, "Order confirmation not found");
 }

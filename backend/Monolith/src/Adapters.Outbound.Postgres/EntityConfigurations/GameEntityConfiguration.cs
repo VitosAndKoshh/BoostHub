@@ -24,6 +24,15 @@ internal sealed class GameEntityConfiguration : IEntityTypeConfiguration<GameEnt
             .HasColumnName("name")
             .IsRequired();
         
+        builder.Property(x => x.UnitId)
+            .HasColumnName("unitId")
+            .IsRequired();       
+        
+        builder.HasOne<RatingUnitEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.UnitId)
+            .OnDelete(DeleteBehavior.Restrict);       
+        
         builder.HasIndex(x => x.Code)
             .IsUnique();
     }

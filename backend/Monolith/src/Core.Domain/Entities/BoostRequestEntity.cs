@@ -11,6 +11,7 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
     private BoostRequestEntity()
     {
         Price = null!;
+        RatingRange = null!;
         Description = null!;
         MaxCompletionDuration = null!;
     }
@@ -19,12 +20,14 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
         Guid customerId,
         Guid gameId,
         Price price,
+        RatingRange ratingRange,
         string description,
         MaxCompletionDuration maxCompletionDuration)
     {
         CustomerId = customerId;
         GameId = gameId;
         Price = price;
+        RatingRange = ratingRange;
         Description = description;
         MaxCompletionDuration = maxCompletionDuration;
         RequestedAt = DateTimeOffset.UtcNow;
@@ -34,6 +37,7 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
     public Guid CustomerId { get; init; }
     public Guid GameId { get; init; }
     public Price Price { get; init; }
+    public RatingRange RatingRange { get; init; }
     public string Description { get; init; }
     public MaxCompletionDuration MaxCompletionDuration { get; init; }
     public DateTimeOffset RequestedAt { get; init; }
@@ -42,6 +46,7 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
     public static BoostRequestEntity Create(
         Guid customerId,
         Guid gameId,
+        RatingRange ratingRange,
         Price price,
         string description,
         MaxCompletionDuration maxCompletionDuration)
@@ -55,6 +60,9 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
         if (price is null)
             throw new DomainException(BoostRequestErrors.InvalidPrice);
 
+        if (ratingRange is null)
+            throw new DomainException(BoostRequestErrors.InvalidRatingRange);
+
         if (string.IsNullOrWhiteSpace(description))
             throw new DomainException(BoostRequestErrors.InvalidDescription);
 
@@ -65,6 +73,7 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
             customerId,
             gameId,
             price,
+            ratingRange,
             description.Trim(),
             maxCompletionDuration);
     }
@@ -83,10 +92,19 @@ public sealed class BoostRequestEntity : EntityBase<Guid>
 
     private void EnsureOpen()
     {
-        if (Status == BoostRequestStatus.Closed)
-            throw new DomainException(BoostRequestErrors.RequestAlreadyClosed);
+        switch (Status)
+        {
+            case BoostRequestStatus.Open:
+                return;
 
-        if (Status == BoostRequestStatus.Cancelled)
-            throw new DomainException(BoostRequestErrors.RequestAlreadyCancelled);
+            case BoostRequestStatus.Closed:
+                throw new DomainException(BoostRequestErrors.RequestAlreadyClosed);
+
+            case BoostRequestStatus.Cancelled:
+                throw new DomainException(BoostRequestErrors.RequestAlreadyCancelled);
+
+            default:
+                throw new DomainException(BoostRequestErrors.InvalidStatus);
+        }
     }
 }

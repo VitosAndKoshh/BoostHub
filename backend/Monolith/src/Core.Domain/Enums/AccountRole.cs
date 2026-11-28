@@ -2,7 +2,7 @@ namespace Core.Domain.Enums;
 
 public enum AccountRole
 {
-    Consumer,
+    Customer,
     Booster,
     Admin
 }

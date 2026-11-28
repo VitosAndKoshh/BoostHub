@@ -27,20 +27,21 @@ public sealed class OrderEntity : EntityBase<Guid>
         AgreedPrice = agreedPrice;
         MaxCompletionDuration = maxCompletionDuration;
         CreatedAt = DateTimeOffset.UtcNow;
-        Status = OrderStatus.Pending;
+        Status = OrderStatus.InProgress;
     }
 
     public Guid OfferId { get; init; }
     public Guid CustomerId { get; init; }
     public Guid BoosterId { get; init; }
+    
     public Price AgreedPrice { get; init; }
     public MaxCompletionDuration MaxCompletionDuration { get; init; }
+    
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? StartedAt { get; private set; }
-    public DateTimeOffset? SubmittedForConfirmationAt { get; private set; }
-    public DateTimeOffset? DisputedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public DateTimeOffset? CancelledAt { get; private set; }
+
     public OrderStatus Status { get; private set; }
 
     public static OrderEntity Create(
@@ -72,58 +73,63 @@ public sealed class OrderEntity : EntityBase<Guid>
             agreedPrice,
             maxCompletionDuration);
     }
-
+    
     public void Start()
     {
-        EnsureStatus(OrderStatus.Pending);
+        EnsureStatus(OrderStatus.AwaitingPayment);
+
         StartedAt = DateTimeOffset.UtcNow;
         Status = OrderStatus.InProgress;
     }
 
-    public void SubmitForConfirmation()
-    {
-        EnsureStatus(OrderStatus.InProgress);
-        SubmittedForConfirmationAt = DateTimeOffset.UtcNow;
-        Status = OrderStatus.AwaitingConfirmation;
-    }
-
-    public void ConfirmCompletion()
-    {
-        EnsureStatus(OrderStatus.AwaitingConfirmation);
-        CompletedAt = DateTimeOffset.UtcNow;
-        Status = OrderStatus.Completed;
-    }
-
     public void RaiseDispute()
     {
-        if (Status is not (OrderStatus.InProgress or OrderStatus.AwaitingConfirmation))
+        if (Status is not OrderStatus.InProgress)
             throw new DomainException(OrderErrors.InvalidStatusTransition);
-
-        DisputedAt = DateTimeOffset.UtcNow;
+        
         Status = OrderStatus.Disputed;
     }
 
+    public void Complete()
+    {
+        if (Status is not OrderStatus.InProgress)
+            throw new DomainException(OrderErrors.InvalidStatusTransition);
+        
+        CompletedAt = DateTimeOffset.UtcNow;
+        Status = OrderStatus.Completed;
+    }
+    
     public void ResolveDisputeAsCompleted()
     {
         EnsureStatus(OrderStatus.Disputed);
+
         CompletedAt = DateTimeOffset.UtcNow;
         Status = OrderStatus.Completed;
+    }
+
+    public void Cancel()
+    {
+        if (Status is not OrderStatus.AwaitingPayment)
+            throw new DomainException(OrderErrors.InvalidStatusTransition);
+        
+        CancelledAt = DateTimeOffset.UtcNow;
+        Status = OrderStatus.Cancelled;
     }
 
     public void ResolveDisputeAsCancelled()
     {
         EnsureStatus(OrderStatus.Disputed);
+        
         CancelledAt = DateTimeOffset.UtcNow;
-        Status = OrderStatus.Cancelled;
+        Status = OrderStatus.Cancelled;   
     }
-
-    public void Cancel()
+    
+    public void EnsureCanConfirmCompletion()
     {
-        EnsureStatus(OrderStatus.Pending);
-        CancelledAt = DateTimeOffset.UtcNow;
-        Status = OrderStatus.Cancelled;
+        if (Status is not OrderStatus.InProgress)
+            throw new DomainException(OrderErrors.InvalidStatusTransition);
     }
-
+    
     private void EnsureStatus(OrderStatus expectedStatus)
     {
         if (Status != expectedStatus)

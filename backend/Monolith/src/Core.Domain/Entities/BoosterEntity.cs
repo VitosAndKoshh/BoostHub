@@ -1,5 +1,6 @@
 using Core.Domain.AggregateRoot;
 using Core.Domain.Enums;
+using Core.Domain.Errors.Account;
 using Core.Domain.Errors.Booster;
 using Core.Domain.Exceptions;
 using Core.Domain.ValueObjects;
@@ -11,12 +12,14 @@ public sealed class BoosterEntity : AggregateRootBase<Guid>
     // For EF Core
     private BoosterEntity()
     {
+        Nickname = null!;
         DiscordNickname = null!;
     }
 
-    private BoosterEntity(Guid accountId, DiscordNickname discordNickname)
+    private BoosterEntity(Guid accountId, Nickname nickname, DiscordNickname discordNickname)
     {
         AccountId = accountId;
+        Nickname = nickname;       
         DiscordNickname = discordNickname;
         Status = EntityStatus.Active;
         StatusChangedAt = DateTimeOffset.UtcNow;
@@ -24,20 +27,24 @@ public sealed class BoosterEntity : AggregateRootBase<Guid>
     }
 
     public Guid AccountId { get; init; }
+    public Nickname Nickname { get; private set;}
     public DiscordNickname DiscordNickname { get; private set; }
     public EntityStatus Status { get; private set; }
     public DateTimeOffset StatusChangedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; init; }
     
-    public static BoosterEntity Create(Guid accountId, DiscordNickname discordNickname)
+    public static BoosterEntity Create(Guid accountId, Nickname nickname, DiscordNickname discordNickname)
     {
         if (accountId == Guid.Empty)
             throw new DomainException(BoosterErrors.InvalidAccountId);
-            
+
+        if (nickname is null)
+            throw new DomainException(AccountErrors.InvalidNickname);
+        
         if (discordNickname is null)
             throw new DomainException(BoosterErrors.InvalidDiscordNickname);
         
-        return new BoosterEntity(accountId, discordNickname);
+        return new BoosterEntity(accountId, nickname, discordNickname);
     }
 
     public void Suspend()

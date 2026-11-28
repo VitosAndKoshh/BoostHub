@@ -12,8 +12,4 @@
     <ProjectReference Include="..\Core.Abstractions\Core.Abstractions.csproj" />
     <ProjectReference Include="..\Core.Domain\Core.Domain.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Ports\Persistence\Queries\" />
-  </ItemGroup>
 </Project>

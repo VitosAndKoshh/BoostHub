@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Adapters.Inbound.Http.Security;
 using Core.Application.Ports.Security;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +15,13 @@ public static class ApiServiceCollectionExtensions
         IConfiguration configuration,
         Assembly assembly)
     {
-        services.AddHttpContextAccessor();
+        services.AddHttpContextAccessor()
+            .ConfigureHttpJsonOptions(options =>
+            {
+                options.SerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
+                );
+            });
         services.AddScoped<IUserContext, HttpUserContext>();
         services.AddRoleAuthorization();
         services.AddEndpointsApiExplorer();

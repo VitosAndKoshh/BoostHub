@@ -14,6 +14,14 @@ public sealed class BoosterRepository : IBoosterRepository
         _dbContext = dbContext;
     }
 
+    public async Task<BoosterEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+        => await _dbContext.Boosters
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<BoosterEntity?> GetByAccountIdAsync(Guid accountId, CancellationToken cancellationToken)
+        => await _dbContext.Boosters
+            .FirstOrDefaultAsync(x => x.AccountId == accountId, cancellationToken);
+
     public Task<bool> ExistsByAccountIdAsync(
         Guid accountId,
         CancellationToken cancellationToken)

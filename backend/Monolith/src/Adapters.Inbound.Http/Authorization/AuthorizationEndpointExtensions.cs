@@ -8,8 +8,8 @@ namespace Adapters.Inbound.Http.Authorization;
 
 public static class AuthorizationEndpointExtensions
 {
-    public static IEndpointConventionBuilder RequireRoles(
-        this IEndpointConventionBuilder endpoint,
+    public static RouteHandlerBuilder RequireRoles(
+        this RouteHandlerBuilder endpoint,
         params AccountRole[] roles)
     {
         ArgumentNullException.ThrowIfNull(endpoint);

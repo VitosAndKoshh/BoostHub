@@ -36,6 +36,13 @@ internal sealed class BoosterEntityConfiguration : IEntityTypeConfiguration<Boos
         builder.HasIndex(x => x.AccountId)
             .IsUnique();
 
+        builder.OwnsOne(x => x.Nickname, nickname =>
+        {
+            nickname.Property(x => x.Value)
+                .HasColumnName("nickname")
+                .IsRequired();
+        });
+
         builder.OwnsOne(x => x.DiscordNickname, nickname =>
         {
             nickname.Property(x => x.Nickname)

@@ -12,16 +12,19 @@ public sealed class GameEntity : EntityBase<Guid>
         Name = null!;
     }
 
-    private GameEntity(string code, string name)
+    private GameEntity(string code, string name, Guid unitId)
     {
         Code = code;
         Name = name;
+        UnitId = unitId;       
     }
 
-    public string Code { get; init; }
     public string Name { get; private set; }
+    public string Code { get; init; }
+    public Guid UnitId { get; private set; }
+    
 
-    public static GameEntity Create(string code, string name)
+    public static GameEntity Create(string code, string name, Guid unitId)
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new DomainException(GameErrors.InvalidCode);
@@ -29,7 +32,7 @@ public sealed class GameEntity : EntityBase<Guid>
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException(GameErrors.InvalidName);
 
-        return new GameEntity(code.Trim(), name.Trim());
+        return new GameEntity(code.Trim(), name.Trim(), unitId);
     }
 
     public void ChangeName(string name)
@@ -37,5 +40,10 @@ public sealed class GameEntity : EntityBase<Guid>
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException(GameErrors.InvalidName);
         Name = name.Trim();
+    }
+    
+    public void ChangeUnit(Guid unitId)
+    {
+        UnitId = unitId;
     }
 }

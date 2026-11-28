@@ -19,8 +19,8 @@ public static class AccountErrors
     public static Error InvalidStatusTransition =>
         new (AccountCodes.InvalidStatusTransition, ErrorType.Conflict, "Invalid account status transition");
 
-    public static Error InvalidSteamId =>
-        new (AccountCodes.InvalidSteamId, ErrorType.Validation, "Invalid steam id");
+    public static Error InvalidNickname =>
+        new (AccountCodes.InvalidNickname, ErrorType.Validation, "Invalid nickname");
     
     public static Error InvalidIdentityProvider =>
         new (AccountCodes.InvalidIdentityProvider, ErrorType.Validation, "Invalid identity provider");
@@ -30,4 +30,13 @@ public static class AccountErrors
 
     public static Error NotActive =>
         new (AccountCodes.NotActive, ErrorType.Conflict, "Account is not active");
+    
+    public static Error Deactivated =>
+        new (AccountCodes.Deactivated, ErrorType.Conflict, "Account is deactivated");
+    
+    public static Error Suspended =>
+        new (AccountCodes.Suspended, ErrorType.Conflict, "Account is suspended");
+    
+    public static Error Banned =>
+        new (AccountCodes.Banned, ErrorType.Conflict, "Account is banned");
 }

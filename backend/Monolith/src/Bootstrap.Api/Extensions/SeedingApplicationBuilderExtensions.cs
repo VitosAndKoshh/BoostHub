@@ -1,4 +1,4 @@
-using Adapters.Outbound.Postgres.Seeder;
+using Adapters.Outbound.Postgres.Seeders;
 
 namespace Bootstrap.Api.Extensions;
 

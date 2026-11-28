@@ -16,8 +16,8 @@ internal sealed class BoostSnapshotEntityConfiguration : IEntityTypeConfiguratio
             .ValueGeneratedNever()
             .IsRequired();
         
-        builder.Property(x => x.OrderId)
-            .HasColumnName("order_id")
+        builder.Property(x => x.SessionId)
+            .HasColumnName("session_id")
             .IsRequired();
         
         builder.Property(x => x.CreatedAt)
@@ -30,15 +30,19 @@ internal sealed class BoostSnapshotEntityConfiguration : IEntityTypeConfiguratio
                 .HasColumnName("rating_value")
                 .IsRequired();
             
-            rating.Property(x => x.Unit)
-                .HasColumnName("rating_unit")
-                .HasConversion<string>()
+            rating.Property(x => x.UnitId)
+                .HasColumnName("rating_unit_id")
                 .IsRequired();
+            
+            rating.HasOne<RatingUnitEntity>()
+                .WithMany()
+                .HasForeignKey(x => x.UnitId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.HasOne<OrderEntity>()
+        builder.HasOne<BoostSessionEntity>()
             .WithMany()
-            .HasForeignKey(x => x.OrderId)
+            .HasForeignKey(x => x.SessionId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

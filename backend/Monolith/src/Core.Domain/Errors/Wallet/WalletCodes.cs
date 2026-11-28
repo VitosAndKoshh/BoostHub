@@ -12,4 +12,5 @@ public sealed class WalletCodes
     public static readonly ErrorCode InvalidAmount = new ("wallet.invalid-amount");
     public static readonly ErrorCode InsufficientFunds = new ("wallet.insufficient-funds");
     public static readonly ErrorCode BalanceOverflow = new ("wallet.balance-overflow");
+    public static readonly ErrorCode NotFound = new ("wallet.not-found");   
 }

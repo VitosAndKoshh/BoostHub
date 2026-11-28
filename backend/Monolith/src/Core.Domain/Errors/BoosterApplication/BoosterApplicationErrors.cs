@@ -12,7 +12,16 @@ public static class BoosterApplicationErrors
 
     public static Error InvalidRejectionReason =>
         new(BoosterApplicationCodes.InvalidRejectionReason, ErrorType.Validation, "Invalid rejection reason");
+    
+    public static Error LimitReached =>
+        new(BoosterApplicationCodes.LimitReached, ErrorType.Conflict, "Booster application rejected limit reached");
 
     public static Error AlreadyReviewed =>
         new(BoosterApplicationCodes.AlreadyReviewed, ErrorType.Conflict, "Booster application has already been reviewed");
+    
+    public static Error AlreadyExists =>
+        new(BoosterApplicationCodes.AlreadyExists, ErrorType.Conflict, "Booster application already exists");
+    
+    public static Error NotFound =>
+        new(BoosterApplicationCodes.NotFound, ErrorType.NotFound, "Booster application not found");
 }

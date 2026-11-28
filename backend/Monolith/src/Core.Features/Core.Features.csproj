@@ -7,6 +7,17 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="Admin\GetDisputeById\" />
+      <Folder Include="Admin\GetDisputes\" />
+      <Folder Include="Admin\ResolveDispute\" />
       <Folder Include="Booster\Create\" />
+      <Folder Include="BoostRequest\GetById\" />
+      <Folder Include="BoostRequest\GetMy\" />
+      <Folder Include="BoostRequest\Get\" />
+      <Folder Include="GameAccount\My\" />
+      <Folder Include="Order\ConfirmByBooster\" />
+      <Folder Include="Order\ConfirmByCustomer\" />
+      <Folder Include="Order\DisputeByBooster\" />
+      <Folder Include="Order\DisputeByCustomer\" />
     </ItemGroup>
 </Project>

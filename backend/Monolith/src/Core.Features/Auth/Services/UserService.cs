@@ -18,7 +18,7 @@ public sealed class UserService
         _logger = logger;
     }
 
-    public async Task<Result<UserEntity>> GetUserByEmailAsync(string email, CancellationToken cancellationToken)
+    public async Task<ResultBase<UserEntity>> GetUserByEmailAsync(string email, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByEmailAsync(email, cancellationToken);
         if (user is null)

@@ -30,4 +30,19 @@ internal sealed class HttpUserContext : IUserContext
                 : null;
         }
     }
+
+    public Guid RequiredUserId()
+    {
+        throw new NotImplementedException();
+    }
+
+    public Guid GetRequiredUserId()
+    {
+        if (!IsAuthenticated)
+            throw new UnauthorizedAccessException("User is not authenticated.");
+
+        return UserId
+               ?? throw new InvalidOperationException(
+                   "Authenticated user does not have a valid subject claim.");
+    }
 }

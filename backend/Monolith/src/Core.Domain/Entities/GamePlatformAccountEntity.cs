@@ -1,4 +1,3 @@
-using Core.Domain.Enums;
 using Core.Domain.Errors.GamePlatformAccount;
 using Core.Domain.Exceptions;
 
@@ -9,37 +8,37 @@ public sealed class GamePlatformAccountEntity : EntityBase<Guid>
     // For EF Core
     private GamePlatformAccountEntity()
     {
-        PlatformUserId = null!;
+        PlatformAccountId = null!;
     }
 
     private GamePlatformAccountEntity(
         Guid accountId,
-        GamePlatform platform,
-        string platformUserId)
+        Guid gamePlatformId,
+        string platformAccountId)
     {
         AccountId = accountId;
-        Platform = platform;
-        PlatformUserId = platformUserId;
+        GamePlatformId = gamePlatformId;
+        PlatformAccountId = platformAccountId;
     }
 
     public Guid AccountId { get; init; }
-    public GamePlatform Platform { get; init; }
-    public string PlatformUserId { get; init; }
+    public Guid GamePlatformId { get; init; }
+    public string PlatformAccountId { get; init; }
 
     public static GamePlatformAccountEntity Create(
         Guid accountId,
-        GamePlatform platform,
-        string platformUserId)
+        Guid gamePlatformId,
+        string platformAccountId)
     {
         if (accountId == Guid.Empty)
             throw new DomainException(GamePlatformAccountErrors.InvalidAccountId);
 
-        if (!Enum.IsDefined(platform))
-            throw new DomainException(GamePlatformAccountErrors.InvalidPlatform);
+        if (gamePlatformId == Guid.Empty)
+            throw new DomainException(GamePlatformAccountErrors.InvalidPlatformId);
 
-        if (string.IsNullOrWhiteSpace(platformUserId))
-            throw new DomainException(GamePlatformAccountErrors.InvalidPlatformUserId);
+        if (string.IsNullOrWhiteSpace(platformAccountId))
+            throw new DomainException(GamePlatformAccountErrors.InvalidPlatformAccountId);
 
-        return new GamePlatformAccountEntity(accountId, platform, platformUserId.Trim());
+        return new GamePlatformAccountEntity(accountId, gamePlatformId, platformAccountId.Trim());
     }
 }

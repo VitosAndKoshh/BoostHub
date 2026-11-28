@@ -3,7 +3,6 @@ using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Entities;
 using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace Adapters.Outbound.Postgres.Repositories;
 
@@ -25,6 +24,13 @@ public sealed class AccountRepository : IAccountRepository
                 account => account.Identities.Any(identity =>
                     identity.IdentityId == identityId &&
                     identity.IdentityProvider == identityProvider),
+                cancellationToken);
+
+    public async Task<AccountEntity?> GetByUserIdAsync(string userId, CancellationToken cancellationToken)
+        => await _dbContext.Accounts
+            .FirstOrDefaultAsync(
+                account => account.Identities.Any(
+                    identity => identity.IdentityId == userId),
                 cancellationToken);
 
     public async Task AddAsync(AccountEntity account, CancellationToken cancellationToken)

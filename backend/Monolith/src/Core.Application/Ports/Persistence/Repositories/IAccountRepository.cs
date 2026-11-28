@@ -9,6 +9,8 @@ public interface IAccountRepository
         IdentityProvider identityProvider,
         string identityId,
         CancellationToken cancellationToken);
+    
+    Task<AccountEntity?> GetByUserIdAsync(string userId, CancellationToken cancellationToken);
 
     Task AddAsync(AccountEntity account, CancellationToken cancellationToken);
 }

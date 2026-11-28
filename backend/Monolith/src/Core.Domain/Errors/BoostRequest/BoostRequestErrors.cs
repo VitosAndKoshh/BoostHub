@@ -13,6 +13,9 @@ public static class BoostRequestErrors
     public static Error InvalidPrice =>
         new(BoostRequestCodes.InvalidPrice, ErrorType.Validation, "Invalid price");
 
+    public static Error InvalidRatingRange =>
+        new(BoostRequestCodes.InvalidRatingRange, ErrorType.Validation, "Invalid rating range");
+
     public static Error InvalidDescription =>
         new(BoostRequestCodes.InvalidDescription, ErrorType.Validation, "Invalid description");
 
@@ -27,4 +30,13 @@ public static class BoostRequestErrors
 
     public static Error RequestAlreadyCancelled =>
         new(BoostRequestCodes.RequestAlreadyCancelled, ErrorType.Conflict, "Boost request is already cancelled");
+    
+    public static Error InvalidStatus =>
+        new(BoostRequestCodes.InvalidStatus, ErrorType.Validation, "Invalid status");
+
+    public static Error GameNotFound =>
+        new(BoostRequestCodes.GameNotFound, ErrorType.NotFound, "Game not found");
+    
+    public static Error NotFound =>
+        new(BoostRequestCodes.NotFound, ErrorType.NotFound, "Boost request not found");
 }

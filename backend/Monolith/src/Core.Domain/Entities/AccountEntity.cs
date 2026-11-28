@@ -79,7 +79,7 @@ public sealed class AccountEntity : EntityBase<Guid>
 
     public void AddGamePlatformAccount(GamePlatformAccountEntity gamePlatformAccount)
     {
-        if (_gamePlatformAccounts.Any(gpa => Equals(gpa.PlatformUserId, gamePlatformAccount.PlatformUserId)))
+        if (_gamePlatformAccounts.Any(gpa => Equals(gpa.PlatformAccountId, gamePlatformAccount.PlatformAccountId)))
             throw new DomainException(AccountErrors.GamePlatformAccountAlreadyExist);
 
         _gamePlatformAccounts.Add(gamePlatformAccount);

@@ -47,7 +47,7 @@ internal static class JwtServiceCollectionExtensions
                             return context.Response.WriteAsync(JsonSerializer.Serialize(new
                             {
                                 message = "Access token expired",
-                                code = "TOKEN_EXPIRED"
+                                code = "token-expired"
                             }));
                         }
 
@@ -67,7 +67,7 @@ internal static class JwtServiceCollectionExtensions
                         return context.Response.WriteAsync(JsonSerializer.Serialize(new
                         {
                             message = "Unauthorized",
-                            code = "UNAUTHORIZED"
+                            code = "unauthorized"
                         }));
                     }
                 };

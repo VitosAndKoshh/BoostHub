@@ -12,14 +12,14 @@ public sealed class BoostSnapshotEntity : EntityBase<Guid>
         Rating = null!;
     }
 
-    private BoostSnapshotEntity(Guid orderId, RatingValue rating)
+    private BoostSnapshotEntity(Guid sessionId, RatingValue rating)
     {
-        OrderId = orderId;
+        SessionId = sessionId;
         Rating = rating;
         CreatedAt = DateTimeOffset.UtcNow;       
     }
 
-    public Guid OrderId { get; init; }
+    public Guid SessionId { get; init; }
     public RatingValue Rating { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
 

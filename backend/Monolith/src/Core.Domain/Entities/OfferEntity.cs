@@ -86,6 +86,12 @@ public sealed class OfferEntity : EntityBase<Guid>
         EnsurePending();
         Status = OfferStatus.Withdrawn;
     }
+    
+    public void Expire()
+    {
+        EnsurePending();
+        Status = OfferStatus.Expired;
+    }
 
     private void EnsurePending()
     {
@@ -97,6 +103,10 @@ public sealed class OfferEntity : EntityBase<Guid>
                 throw new DomainException(OfferErrors.OfferAlreadyRejected);
             case OfferStatus.Withdrawn:
                 throw new DomainException(OfferErrors.OfferAlreadyWithdrawn);
+            case OfferStatus.Expired:
+                throw new DomainException(OfferErrors.OfferAlreadyExpired);
+            default:
+                return;
         }
     }
 }

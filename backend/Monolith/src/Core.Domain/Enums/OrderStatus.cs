@@ -2,9 +2,8 @@ namespace Core.Domain.Enums;
 
 public enum OrderStatus
 {
-    Pending,
+    AwaitingPayment,
     InProgress,
-    AwaitingConfirmation,
     Disputed,
     Completed,
     Cancelled

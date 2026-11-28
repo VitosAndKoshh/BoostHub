@@ -33,6 +33,13 @@ internal sealed class CustomerEntityConfiguration : IEntityTypeConfiguration<Cus
             .HasColumnName("created_at")
             .IsRequired();
 
+        builder.OwnsOne(x => x.Nickname, nickname =>
+        {
+            nickname.Property(x => x.Value)
+                .HasColumnName("nickname")
+                .IsRequired();
+        });
+
         builder.HasOne<AccountEntity>()
             .WithMany()
             .HasForeignKey(x => x.AccountId)

@@ -44,12 +44,61 @@ internal sealed class BoostRequestEntityConfiguration : IEntityTypeConfiguration
                 .HasPrecision(19, 4)
                 .IsRequired();
         });
+
+        builder.OwnsOne(x => x.RatingRange, rating =>
+        {
+            rating.OwnsOne(x => x.Start, start =>
+            {
+                start.Property(x => x.Value)
+                    .HasColumnName("rating_start_value")
+                    .IsRequired();
+
+                start.Property(x => x.UnitId)
+                    .HasColumnName("rating_start_unit_id")
+                    .IsRequired();
+                
+                start.HasOne<RatingUnitEntity>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UnitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            rating.OwnsOne(x => x.End, end =>
+            {
+                end.Property(x => x.Value)
+                    .HasColumnName("rating_end_value")
+                    .IsRequired();
+
+                end.Property(x => x.UnitId)
+                    .HasColumnName("rating_end_unit_id")
+                    .IsRequired();
+                
+                end.HasOne<RatingUnitEntity>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UnitId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+            
+            rating.Navigation(x => x.Start).IsRequired();
+            rating.Navigation(x => x.End).IsRequired();
+        });
+        
         builder.OwnsOne(x => x.MaxCompletionDuration, duration =>
         {
             duration.Property(x => x.Value)
                 .HasColumnName("max_completion_duration")
                 .IsRequired();
         });
+        
+        builder.Navigation(x => x.RatingRange)
+            .IsRequired();
+
+        builder.Navigation(x => x.Price)
+            .IsRequired();
+
+        builder.Navigation(x => x.MaxCompletionDuration)
+            .IsRequired();
+        
 
         builder.HasOne<CustomerEntity>()
             .WithMany()

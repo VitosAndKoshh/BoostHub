@@ -40,6 +40,10 @@ internal sealed class BoosterApplicationEntityConfiguration : IEntityTypeConfigu
         builder.Property(x => x.RejectionReason)
             .HasColumnName("rejection_reason")
             .IsRequired(false);
+        
+        builder.Property(x => x.CreatedAt)
+            .HasColumnName("created_at")
+            .IsRequired();       
 
         builder.HasIndex(x => x.BoosterId);
         builder.HasIndex(x => new { x.Status, x.AppliedAt });

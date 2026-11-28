@@ -27,4 +27,7 @@ public static class WalletErrors
 
     public static Error BalanceOverflow =>
         new (WalletCodes.BalanceOverflow, ErrorType.Conflict, "Wallet balance overflow");
+    
+    public static Error NotFound =>
+        new (WalletCodes.NotFound, ErrorType.NotFound, "Wallet not found");
 }

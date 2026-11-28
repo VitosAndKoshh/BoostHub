@@ -35,12 +35,6 @@ internal sealed class OrderEntityConfiguration : IEntityTypeConfiguration<OrderE
         builder.Property(x => x.StartedAt)
             .HasColumnName("started_at");
         
-        builder.Property(x => x.SubmittedForConfirmationAt)
-            .HasColumnName("submitted_for_confirmation_at");
-        
-        builder.Property(x => x.DisputedAt)
-            .HasColumnName("disputed_at");
-        
         builder.Property(x => x.CompletedAt)
             .HasColumnName("completed_at");
         
@@ -80,5 +74,8 @@ internal sealed class OrderEntityConfiguration : IEntityTypeConfiguration<OrderE
             .WithMany()
             .HasForeignKey(x => x.BoosterId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasIndex(x => x.OfferId)
+            .IsUnique();
     }
 }

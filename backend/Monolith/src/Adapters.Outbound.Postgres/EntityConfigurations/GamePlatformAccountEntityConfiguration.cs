@@ -20,16 +20,25 @@ internal sealed class GamePlatformAccountEntityConfiguration : IEntityTypeConfig
             .HasColumnName("account_id")
             .IsRequired();
 
-        builder.Property(x => x.Platform)
-            .HasColumnName("platform")
-            .HasConversion<string>()
+        builder.Property(x => x.GamePlatformId)
+            .HasColumnName("game_platform_id")
             .IsRequired();
 
-        builder.Property(x => x.PlatformUserId)
-            .HasColumnName("platform_user_id")
+        builder.Property(x => x.PlatformAccountId)
+            .HasColumnName("platform_account_id")
             .IsRequired();
+        
+        builder.HasOne<AccountEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.Platform, x.PlatformUserId })
+        builder.HasOne<GamePlatformEntity>()
+            .WithMany()
+            .HasForeignKey(x => x.GamePlatformId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => new { x.GamePlatformId, PlatformUserId = x.PlatformAccountId })
             .IsUnique();
 
         builder.HasAlternateKey(x => new { x.AccountId, x.Id });

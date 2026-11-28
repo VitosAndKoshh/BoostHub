@@ -10,4 +10,8 @@ public sealed class OrderCodes
     public static readonly ErrorCode InvalidAgreedPrice = new("order.invalid-agreed-price");
     public static readonly ErrorCode InvalidMaxCompletionDuration = new("order.invalid-max-completion-duration");
     public static readonly ErrorCode InvalidStatusTransition = new("order.invalid-status-transition");
+    public static readonly ErrorCode NotOrderBooster = new("order.not-order-booster");
+    public static readonly ErrorCode NotOrderCustomer = new("order.not-order-customer");
+    public static readonly ErrorCode NotFound = new("order.not-found");
+    public static readonly ErrorCode NotFoundConfirmation = new("order.not-found-confirmation"); 
 }

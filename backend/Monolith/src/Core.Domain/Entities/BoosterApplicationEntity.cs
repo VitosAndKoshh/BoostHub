@@ -16,6 +16,7 @@ public sealed class BoosterApplicationEntity : EntityBase<Guid>
         BoosterId = boosterId;
         Status = BoosterApplicationStatus.Pending;
         AppliedAt = DateTimeOffset.UtcNow;
+        CreatedAt = DateTimeOffset.UtcNow;
     }
 
     public Guid BoosterId { get; init; }
@@ -24,6 +25,7 @@ public sealed class BoosterApplicationEntity : EntityBase<Guid>
     public DateTimeOffset? ReviewedAt { get; private set; }
     public Guid? ReviewedByUserId { get; private set; }
     public string? RejectionReason { get; private set; }
+    public DateTimeOffset CreatedAt { get; init; }
 
     public static BoosterApplicationEntity Create(Guid boosterId)
     {

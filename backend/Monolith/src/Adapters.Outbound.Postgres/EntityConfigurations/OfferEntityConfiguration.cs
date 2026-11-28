@@ -60,5 +60,7 @@ internal sealed class OfferEntityConfiguration : IEntityTypeConfiguration<OfferE
             .WithMany()
             .HasForeignKey(x => x.BoosterId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasIndex(x => new { x.BoostRequestId, x.Status });
     }
 }

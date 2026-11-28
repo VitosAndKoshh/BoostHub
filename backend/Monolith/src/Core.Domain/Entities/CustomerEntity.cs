@@ -1,32 +1,43 @@
 using Core.Domain.Enums;
-using Core.Domain.Errors.Consumer;
+using Core.Domain.Errors.Account;
+using Core.Domain.Errors.Customer;
 using Core.Domain.Exceptions;
+using Core.Domain.ValueObjects;
 
 namespace Core.Domain.Entities;
 
 public sealed class CustomerEntity : EntityBase<Guid>
 {
     // For EF Core
-    private CustomerEntity(){}
+    private CustomerEntity()
+    {
+        Nickname = null!;
+    }
 
-    private CustomerEntity(Guid accountId)
+    private CustomerEntity(Guid accountId, Nickname nickname)
     {
         AccountId = accountId;
+        Nickname = nickname;      
         Status = EntityStatus.Active;
         StatusChangedAt = DateTimeOffset.UtcNow;
         CreatedAt = DateTimeOffset.UtcNow;
     }
     
     public Guid AccountId { get; init; }
+    public Nickname Nickname { get; private set; }   
     public EntityStatus Status { get; private set; }
     public DateTimeOffset StatusChangedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; init; }
 
-    public static CustomerEntity Create(Guid accountId)
+    public static CustomerEntity Create(Guid accountId, Nickname nickname)
     {
         if (accountId == Guid.Empty)
-            throw new DomainException(ConsumerErrors.InvalidAccountId);
-        return new CustomerEntity(accountId);
+            throw new DomainException(CustomerErrors.InvalidAccountId);
+        
+        if (nickname is null)
+            throw new DomainException(AccountErrors.InvalidNickname);
+        
+        return new CustomerEntity(accountId, nickname);
     }
 
     public void Suspend()
@@ -74,6 +85,6 @@ public sealed class CustomerEntity : EntityBase<Guid>
     private void EnsureStatus(EntityStatus allowedStatus)
     {
         if (Status != allowedStatus)
-            throw new DomainException(ConsumerErrors.InvalidStatusTransition);
+            throw new DomainException(CustomerErrors.InvalidStatusTransition);
     }
 }

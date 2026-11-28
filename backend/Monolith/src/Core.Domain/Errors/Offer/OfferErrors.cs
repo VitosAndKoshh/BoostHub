@@ -21,7 +21,13 @@ public static class OfferErrors
             OfferCodes.InvalidMaxCompletionDuration,
             ErrorType.Validation,
             "Invalid maximum completion duration");
+    
+    public static Error NotAvailableForCustomer =>
+        new(OfferCodes.NotAvailableForCustomer, ErrorType.Forbidden, "The offer is not available for the current customer");
 
+    public static Error NotAvailableForBooster =>
+        new(OfferCodes.NotAvailableForBooster, ErrorType.Forbidden, "The offer is not available for the current booster");
+    
     public static Error OfferAlreadyAccepted =>
         new(OfferCodes.OfferAlreadyAccepted, ErrorType.Conflict, "Offer is already accepted");
 
@@ -30,4 +36,10 @@ public static class OfferErrors
 
     public static Error OfferAlreadyWithdrawn =>
         new(OfferCodes.OfferAlreadyWithdrawn, ErrorType.Conflict, "Offer is already withdrawn");
+    
+    public static Error OfferAlreadyExpired =>
+        new(OfferCodes.OfferAlreadyExpired, ErrorType.Conflict, "Offer is already expired");
+    
+    public static Error NotFound =>
+        new(OfferCodes.NotFound, ErrorType.NotFound, "Offer not found");
 }

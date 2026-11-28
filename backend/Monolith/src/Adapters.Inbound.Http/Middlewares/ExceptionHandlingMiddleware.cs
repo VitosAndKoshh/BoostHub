@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Adapters.Inbound.Http.Contracts.Responses;
+using Adapters.Inbound.Http.Contracts;
 using Adapters.Inbound.Http.Extensions;
 using Core.Domain.Exceptions;
 using FluentValidation;

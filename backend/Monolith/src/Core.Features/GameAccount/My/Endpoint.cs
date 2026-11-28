@@ -1,8 +1,8 @@
 using Adapters.Inbound.Http.Abstractions;
 using Adapters.Inbound.Http.Contracts;
 using Adapters.Inbound.Http.Extensions;
+using Core.Abstractions.Results;
 using Core.Application.Pagination;
-using Core.Application.Results;
 using MapsterMapper;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

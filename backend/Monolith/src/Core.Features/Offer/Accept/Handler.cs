@@ -1,6 +1,6 @@
+using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Application.Results;
 using Core.Domain.Entities;
 using Core.Domain.Errors.Offer;
 using Core.Features.Services;

@@ -2,7 +2,7 @@ using Adapters.Inbound.Http.Abstractions;
 using Adapters.Inbound.Http.Authorization;
 using Adapters.Inbound.Http.Extensions;
 using Adapters.Inbound.Http.Contracts;
-using Core.Application.Results;
+using Core.Abstractions.Results;
 using Core.Domain.Enums;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

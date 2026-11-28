@@ -1,4 +1,4 @@
-using Core.Application.Results;
+using Core.Abstractions.Results;
 using Core.Domain.Errors.Wallet;
 using Core.Features.Services;
 

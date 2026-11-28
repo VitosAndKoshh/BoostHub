@@ -1,6 +1,6 @@
 using Core.Abstractions.Errors;
 
-namespace Core.Application.Results;
+namespace Core.Abstractions.Results;
 
 public record ResultBase
 {

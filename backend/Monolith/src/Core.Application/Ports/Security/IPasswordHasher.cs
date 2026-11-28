@@ -1,4 +1,4 @@
-using Core.Application.Results;
+using Core.Abstractions.Results;
 
 namespace Core.Application.Ports.Security;
 

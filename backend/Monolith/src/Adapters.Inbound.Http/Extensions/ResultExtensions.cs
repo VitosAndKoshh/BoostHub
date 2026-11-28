@@ -1,5 +1,5 @@
 using Adapters.Inbound.Http.Contracts;
-using Core.Application.Results;
+using Core.Abstractions.Results;
 using MapsterMapper;
 using Microsoft.AspNetCore.Http;
 

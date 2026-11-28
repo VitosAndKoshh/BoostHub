@@ -1,4 +1,4 @@
-namespace Core.Application;
+namespace Core.Abstractions.Security;
 
 public static class JwtClaims
 {

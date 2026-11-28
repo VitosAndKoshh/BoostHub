@@ -1,6 +1,6 @@
 using Adapters.Inbound.Http.Abstractions;
 using Adapters.Inbound.Http.Extensions;
-using Core.Application.Results;
+using Core.Abstractions.Results;
 using MapsterMapper;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;

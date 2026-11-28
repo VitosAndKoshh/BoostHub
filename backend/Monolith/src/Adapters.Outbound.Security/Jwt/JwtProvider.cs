@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Adapters.Outbound.Security.Options;
+using Core.Abstractions.Security;
 using Core.Application;
 using Core.Application.Ports.Security;
 using Core.Domain.Enums;

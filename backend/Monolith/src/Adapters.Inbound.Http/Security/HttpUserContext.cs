@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Core.Abstractions.Security;
 using Core.Application;
 using Core.Application.Ports.Security;
 using Microsoft.AspNetCore.Http;

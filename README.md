@@ -2,21 +2,20 @@
 
 BoostHub is a game boosting marketplace that connects customers looking for boosting services with boosters who provide them.
 
-Customers can create boosting requests, receive offers from boosters, select a suitable offer, and track order progress. The platform is designed to support order management and secure payment handling throughout the service lifecycle.
+Customers can create boosting requests, receive offers from boosters, select a suitable offer, and track order progress. The platform supports order management and fund handling throughout the service lifecycle.
 
 ## Tech Stack
 
 - **Backend:** C#, .NET 10, ASP.NET Core Minimal APIs
-- **Frontend:** Not yet defined
+- **Frontend:** React
 - **Database:** PostgreSQL
 - **ORM:** Entity Framework Core
-- **Authentication:** JWT-based authentication with password hashing (current implementation)
+- **Authentication:** JWT-based authentication with password hashing
 - **Handler Dispatching:** Wolverine
 - **Validation:** FluentValidation
-- **Mapping:** Mapster
-- **Infrastructure:** Docker, Docker Compose
+- **Infrastructure:** Docker, Docker Compose, Nginx
 - **Identity Provider:** Keycloak (planned)
-- **Reverse Proxy:** Nginx (planned)
+- **Message Broker:** RabbitMQ (planned)
 
 ## Architecture
 
@@ -32,6 +31,6 @@ For more details, see [Architecture Documentation](architecture.md).
 
 The backend is under active development. Its architectural foundation, authentication flow, persistence infrastructure, and core application components are being implemented incrementally.
 
-The MVP is being developed as a monolith. Additional infrastructure and integrations, including Keycloak, Nginx, and broker-based messaging, are planned for later stages.
+The MVP is being developed as a monolith. Additional integrations, including Keycloak and broker-based messaging, are planned for later stages.
 
-The frontend technology stack and architecture have not yet been defined.
+The frontend is built with React. Its architecture is still being developed.

@@ -1,353 +1,608 @@
-# Architecture and Implementation Rules
+# BoostHub Architecture
 
-This document defines the architectural constraints and implementation rules for the BoostHub repository. Follow it when creating, modifying, or reviewing backend code.
+## 1. Overview
 
-Repository-wide workflow, branching rules, and tool permissions are defined in `AGENTS.md`. Detailed backend implementation conventions are documented under `docs/backend/`.
+BoostHub is a project consisting of four main parts:
 
-## 1. Mandatory Rules
+- **Backend** — a .NET 10 modular monolith.
+- **Frontend** — a web application built with React.
+- **Mobile** — a mobile application planned to be built with React Native.
+- **Infrastructure** — Docker-based infrastructure and Nginx reverse proxy.
 
-Before implementing a change:
+Each part has its own responsibilities and is organized separately within the repository.
 
-1. Read `README.md`, this document, and all applicable `AGENTS.md` files.
-2. Read the relevant documentation under `docs/backend/`.
-3. Inspect the existing implementation of the same or a similar feature before introducing new abstractions or conventions.
-4. Identify the owning project, permitted dependencies, and appropriate verification methods.
-5. Ask for clarification if a material business rule, security requirement, or architectural decision remains unresolved. Do not invent requirements.
+This document describes the current architecture and implementation status of each part. Planned functionality is explicitly distinguished from what is currently implemented.
 
-During implementation:
+## 2. Repository Structure
 
-- Follow existing project conventions and the rules in this document.
-- Do not introduce unnecessary projects, layers, abstractions, frameworks, or dependencies.
-- Do not duplicate existing functionality or validation.
-- Do not introduce magic strings or values where named constants are appropriate.
-- Do not claim planned functionality is implemented.
-- Do not modify unrelated code unless the change is necessary for the requested task.
-- Do not bypass architectural boundaries to make an implementation easier.
-- Do not create test projects or add automated tests unless explicitly requested. Automated testing is deferred until after the MVP.
-- Do not execute infrastructure operations without the approval required by `AGENTS.md`.
-
-After implementation, run the relevant verification commands that are available and permitted. Report actual results and clearly identify checks that were not performed.
-
-## 2. Repository Boundaries
-
-BoostHub is a repository containing separate application areas:
-
-- `backend/` — .NET 10 backend monolith.
-- `frontend/` — frontend application whose architecture and implementation conventions are outside the scope of this document.
-
-The backend monolith is located in `backend/Monolith/`.
-
-The current backend infrastructure layout is:
+The repository is organized into the following main directories:
 
 ```text
-backend/Monolith/
-├── docker/
-│   └── Dockerfile.api
-├── infra/
-│   ├── docker-compose.yml
-│   ├── .env
-│   └── .env.example
-└── src/
-    └── .NET projects and source files
+BoostHub/
+├── backend/
+│   └── Monolith/
+│       ├── docker/
+│       └── infra/
+│
+├── frontend/
+│   ├── docker/
+│   └── infra/
+│
+├── mobile/
+│
+└── infra/
 ```
 
-Nginx and additional deployment infrastructure are planned for a later stage, after the backend MVP. Do not assume that these components are already implemented.
-
-Use the actual repository layout and existing files as the source of truth. Do not assume that illustrative directory trees are exhaustive or create missing directories and documentation without a concrete requirement.
-
-Detailed backend implementation conventions are documented under `docs/backend/`.
-
-## 3. Backend Architecture
-
-The backend is a monolith built with .NET 10, ASP.NET Core Minimal APIs, EF Core, and PostgreSQL.
-
-The architecture combines Clean Architecture, Onion Architecture, Hexagonal Architecture, feature-oriented organization, DDD practices, and Light CQRS. These are pragmatic conventions rather than a requirement to reproduce any architectural pattern mechanically.
-
-The backend currently uses one PostgreSQL database for both read and write operations. There is no separate read store.
-
-### 3.1. Project Ownership
-
-| Project | Responsibilities |
+| Directory | Responsibility |
 |---|---|
-| `Core.Abstractions` | Small shared primitives and contracts |
-| `Core.Domain` | Domain entities, aggregate roots, value objects, business rules, domain errors, and domain-specific types |
-| `Core.Application` | Application ports, repository abstractions, read-port projections, Result pattern, unit-of-work contracts, and application-facing security abstractions |
-| `Core.Features` | Feature endpoints, commands, queries, handlers, HTTP request/response contracts, validators, and feature-specific mapping definitions |
-| `Adapters.Inbound.Http` | `IEndpoint`, Minimal API infrastructure, endpoint discovery, HTTP middleware, HTTP error mapping, and shared Mapster integration |
-| `Adapters.Outbound.Postgres` | EF Core `DbContext`, entity configurations, PostgreSQL queries, repository implementations, and unit-of-work implementation |
-| `Adapters.Outbound.Security` | Implementations of application-facing security abstractions, including JWT generation and password hashing, with their configuration and dependency injection registration |
-| `Migrations` | EF Core migrations and the design-time `DbContext` factory |
-| `Bootstrap.Api` | Application startup, composition root, dependency injection composition, and HTTP pipeline configuration |
+| `backend/` | Backend application and its infrastructure configuration |
+| `frontend/` | React web application and its infrastructure configuration |
+| `mobile/` | React Native mobile application; currently empty |
+| `infra/` | Shared infrastructure configuration, including Nginx |
 
-Use these ownership rules when deciding where a new type belongs.
+## 3. Backend
 
-Do not create a new project merely because a type does not fit an arbitrary folder hierarchy. First determine whether an existing project already owns the responsibility.
+The Backend is built as a **.NET 10 modular monolith**.
 
-Do not assume that future integrations or planned projects already exist.
+It is organized around separation of responsibilities between Domain, Application, Features, Adapters, and Bootstrap.
 
-### 3.2. Dependency Rules
+Key architectural characteristics:
 
-Follow the established project dependency direction:
+- Feature-oriented organization — functionality is organized into separate Features.
+- Domain Model — business entities and Value Objects are located in `Core.Domain`.
+- Wolverine — internal dispatching of Commands and Queries between Endpoints and Handlers.
+- Entity Framework Core — interaction with PostgreSQL.
+- Repository — abstraction for data modification operations.
+- Queries — separate queries for retrieving data and creating Projections.
+- Minimal APIs — HTTP API implementation without Controllers.
+- Dependency Injection — component registration through DI extensions in each project.
 
-- `Core.Domain` must not depend on infrastructure frameworks or adapters.
-- `Core.Application` defines application-facing ports and abstractions; adapters implement them.
-- `Core.Features` uses `Core.Application` and `Core.Domain`.
-- `Adapters.Outbound.Postgres` must not reference `Core.Features`.
-- `Adapters.Outbound.Security` implements security abstractions defined by the application layer and must not move security infrastructure into domain types.
-- `Adapters.Inbound.Http` owns shared HTTP infrastructure.
-- `Bootstrap.Api` composes implementations and registrations.
-- Do not introduce circular project references.
+The Backend architecture is not a strict implementation of Clean Architecture. It contains intentional project dependency compromises required by the current organization of Features and Persistence.
 
-**Intentional exception:** `Core.Features` references `Adapters.Inbound.Http` for `IEndpoint` and related endpoint integration. Preserve this established design. Do not use this dependency to introduce unrelated HTTP infrastructure into feature logic.
+### 3.1. Solution Structure
 
-If a type is needed by multiple projects, identify its architectural responsibility and place it at the appropriate shared boundary. Do not make an adapter depend on a feature simply to reuse a type.
+The Backend Solution consists of the following projects:
 
-Before introducing or changing project references, inspect the existing `.csproj` files and verify that the dependency is consistent with these rules.
+| Project | Responsibility |
+|---|---|
+| `Core.Abstractions` | Primitives, base templates, and common abstractions |
+| `Core.Domain` | Domain model, Entities, Value Objects, business rules, and Domain Errors |
+| `Core.Application` | Application layer, ports, services, and common contracts |
+| `Core.Features` | Business functionality organized into Features |
+| `Adapters.Inbound.Http` | HTTP API, Middleware, authorization, and HTTP contracts |
+| `Adapters.Outbound.Postgres` | PostgreSQL, EF Core, Queries, and Repository implementations |
+| `Adapters.Outbound.Security` | JWT and password hashing |
+| `Bootstrap.Api` | Composition Root and application startup |
+| `Migrations` | EF Core migrations and Design-time DbContext Factory |
 
-### 3.3. Application Composition
+#### 3.1.1. Core.Abstractions
 
-- Keep `Bootstrap.Api` as the composition root.
-- Register application services, Wolverine, and FluentValidation through the existing `AddApplication` registration mechanism.
-- Keep infrastructure-specific registration in the project that owns the integration.
-- Keep HTTP endpoint discovery and registration in the existing `MapEndpoints` mechanism using assembly scanning.
-- Keep shared Mapster registration in `Adapters.Inbound.Http`.
-- Keep feature-specific Mapster mapping definitions with their respective features in `Core.Features`.
-- Do not introduce a separate dispatcher abstraction such as `IDispatcher` when the existing Wolverine integration already provides the required dispatching behavior.
-- Do not register HTTP endpoints through Wolverine. HTTP endpoint discovery and application handler dispatching are separate responsibilities.
+Contains common primitives, base templates, and abstractions used by other parts of the system.
 
-Inspect the existing registration, assembly scanning, and dependency injection conventions before modifying application composition.
+Main components:
 
-Do not introduce duplicate registration mechanisms when an existing extension or discovery mechanism already serves the requirement.
+- `AggregateRoot` and `IAggregateRoot`;
+- `ErrorCode`;
+- `ResultBase` and `ResultBase<T>`;
+- `IDomainEvent` and `IIntegrationEvent`;
+- common security-related constants.
 
-### 3.4. Authentication and Security
+This project must not depend on other Solution projects.
 
-The current backend includes application-facing security abstractions and infrastructure implementations for JWT generation and password hashing.
+Domain errors and their concrete definitions are located in `Core.Domain`, not in this project.
 
-- Keep security abstractions such as `IJwtProvider` and `IPasswordHasher` in `Core.Application`.
-- Keep their implementations and security-specific configuration in `Adapters.Outbound.Security`.
-- Keep authentication use cases, including registration and login, in `Core.Features`.
-- Keep HTTP authentication configuration and request-pipeline integration in the appropriate existing infrastructure and composition projects.
-- Do not place password-hashing or JWT implementation details in domain entities.
-- Do not expose password hashes, secrets, signing keys, or tokens in logs or error responses.
-- Inspect the existing authentication flow and configuration before changing token claims, token lifetime, password-hashing behavior, or credential persistence.
+#### 3.1.2. Core.Domain
 
-Keycloak integration and any dedicated authorization service remain planned unless the current implementation confirms otherwise. Do not introduce either as part of an unrelated feature.
+Contains the domain model and business rules.
 
-## 4. Feature Implementation Rules
+Main components:
 
-Organize backend use cases by feature and, where applicable, API version.
+- Entities;
+- Value Objects;
+- Domain Errors;
+- DomainException;
+- `Error` and `ErrorType`;
+- base Entity and AggregateRoot classes.
 
-A feature typically contains the types required to implement its use case:
+The domain model is responsible for maintaining its own integrity. Domain objects are created and modified through designated factories and behavior methods, rather than by changing their properties externally.
 
-- Endpoint.
-- HTTP request and response contracts.
-- Command or query.
-- Handler.
-- Validator, when validation is required.
-- Feature-specific mapping definitions.
-- Supporting feature-specific types.
+**Current Aggregate Roots status:** although `AggregateRootBase` and `IAggregateRoot` exist in the project, the model is not yet fully separated into aggregates and Aggregate Roots. `AggregateRootBase` is currently functionally equivalent to `EntityBase`.
 
-Not every feature requires every type. Add only the components necessary for the requested behavior.
+#### 3.1.3. Core.Application
 
-Keep transport contracts, application operations, domain types, and persistence projections distinct. Do not reuse an HTTP response DTO as a domain entity or persistence contract merely to reduce the number of types.
+Contains application-level abstractions and components required for interaction between Features and other parts of the system.
 
-For a new feature:
+Main components:
 
-1. Find an existing feature with a similar operation.
-2. Follow its naming, folder, endpoint, handler, mapping, and registration conventions.
-3. Determine whether the operation is a command or a query.
-4. Choose the appropriate domain or read-persistence path.
-5. Verify the change using available build and static-analysis tooling.
-6. Update documentation when the change affects an architectural rule or a documented convention.
+- Persistence Ports;
+- Repository interfaces;
+- `IUnitOfWork`;
+- Security Ports;
+- `PaginationOptions`;
+- `PagedResult<T>`;
+- Application Dependency Injection extensions.
 
-Automated testing is deferred until after the MVP. Do not create test projects or add automated tests unless explicitly requested.
+This project must not depend on concrete external infrastructure implementations.
 
-Detailed implementation procedures belong in `docs/backend/application-flow.md`.
+#### 3.1.4. Core.Features
 
-## 5. Domain Modeling Rules
+Contains the main system functionality.
 
-Use DDD practices to express business behavior and protect domain invariants.
+Each Feature is organized in a separate directory and contains the components required to implement a specific use case.
 
-- Domain entity classes use the `Entity` suffix and are declared `sealed`.
-- Simple entities inherit from `EntityBase<T>`.
-- Aggregate roots inherit from `AggregateRootBase<T>` when they own aggregate behavior and domain-event responsibilities, following the established base-class contracts.
-- Keep constructors and state changes consistent with existing domain entity conventions.
-- Protect business invariants inside the domain model.
-- Let value objects enforce constraints intrinsic to their values.
-- Do not duplicate validation already performed by value objects or upstream validation.
-- Keep primitive input validation in the appropriate HTTP/application validation layer unless the constraint is an intrinsic value-object invariant.
-- Create domain events through aggregate-root behavior, not arbitrary external code.
-- Keep domain errors independent of HTTP status codes and transport formats.
-- Do not introduce infrastructure dependencies into domain types.
+Depending on its requirements, a Feature may contain:
 
-Do not turn entities into passive data containers when business rules belong to them. Conversely, do not move application workflows, persistence operations, or database queries into domain entities.
+- Endpoint;
+- Command or Query;
+- Handler;
+- Validator;
+- Projection;
+- Mapper;
+- Request / Response;
+- other components required by the specific use case.
 
-Follow the established entity construction and encapsulation conventions, including EF Core compatibility requirements.
+Not all components are mandatory for every Feature.
 
-Before creating or substantially modifying domain models, read `docs/backend/domain-modeling.md` and the applicable domain-entity skill when available.
+Wolverine is used to dispatch Commands and Queries to their corresponding Handlers.
 
-## 6. Read and Write Operations
+The project also contains shared Feature Services, such as `BoosterService` and `CurrentUserService`.
 
-BoostHub uses Light CQRS with one PostgreSQL database. There is no separate read store.
+**Important dependency constraint:** `Core.Features` references `Adapters.Inbound.Http`. This is an intentional compromise that allows Endpoints to use HTTP abstractions and contracts directly. The use of HTTP adapter types is restricted to Endpoint classes. Other Feature components must not use HTTP types.
 
-### 6.1. Write Operations
+#### 3.1.5. Adapters.Inbound.Http
 
-- Represent use cases that change application state with commands and handlers.
-- Apply business changes through rich domain entities and aggregate roots.
-- Preserve domain invariants.
-- Use repository and unit-of-work abstractions where appropriate.
-- Use the established transaction mechanism when the operation requires transactional consistency.
-- Keep persistence concerns out of feature handlers.
+Responsible for interaction between the system and HTTP clients.
 
-Do not bypass domain behavior by directly assigning entity state from an HTTP endpoint or persistence adapter.
+Contains:
 
-Do not introduce a new transaction mechanism when the existing unit-of-work abstraction satisfies the requirement.
+- Minimal API abstractions;
+- `IEndpoint`;
+- HTTP contracts;
+- Authorization infrastructure;
+- Middleware;
+- HTTP extensions;
+- Swagger/OpenAPI configuration;
+- CORS configuration;
+- API route version configuration.
 
-### 6.2. Read Operations
+Endpoints are implemented directly inside their respective Features, while the HTTP adapter provides shared abstractions and infrastructure.
 
-- Represent read use cases with queries and handlers.
-- Query through application-facing read ports.
-- Return projections tailored to the use case.
-- Query the database through the persistence adapter instead of loading full aggregates when unnecessary.
-- Prefer a single database query where practical.
+The `IUserContext` implementation, `HttpUserContext`, is also located in this project.
 
-**Read-port ownership rules:**
+#### 3.1.6. Adapters.Outbound.Postgres
 
-- Read-port interfaces live in `Core.Application`.
-- Projection types returned by those interfaces live alongside the corresponding ports in `Core.Application`.
-- PostgreSQL implementations live in `Adapters.Outbound.Postgres`.
-- Query handlers and feature-specific HTTP contracts live in `Core.Features`.
+Responsible for accessing PostgreSQL through Entity Framework Core.
 
-The PostgreSQL adapter must not reference `Core.Features` to access projections.
+Contains:
 
-Do not create a universal read repository with numerous unrelated parameters. Define abstractions around actual query requirements and use cases.
+- `AppDbContext`;
+- Entity Configurations;
+- Repository implementations;
+- Queries implementations;
+- Unit of Work;
+- Database Seeders;
+- PostgreSQL Dependency Injection extensions.
 
-A projection may combine data from multiple tables. One domain concept may have multiple projections for different use cases.
+**Important dependency constraint:** this project references `Core.Features` because the `IQueries` interfaces and corresponding Projections belong to their respective Features.
 
-Do not create a separate read-model project unless a concrete architectural requirement justifies it.
+A Feature owns the query contract and the data shape it requires, while the Persistence Adapter is responsible for implementing data retrieval.
 
-See `docs/backend/persistence.md` for persistence conventions.
+#### 3.1.7. Adapters.Outbound.Security
 
-## 7. Persistence and Transactions
+Contains implementations of security-related abstractions:
 
-- Use EF Core and PostgreSQL through `Adapters.Outbound.Postgres`.
-- Keep entity mappings in the established entity-configuration structure.
-- Keep `DbContext` usage inside persistence infrastructure.
-- Do not inject `DbContext` directly into feature handlers.
-- Use application-facing repository and unit-of-work abstractions.
-- Use `IUnitOfWork.ExecuteInTransactionAsync` for operations requiring the established explicit transaction mechanism.
-- Respect existing transactions. Nested operations must not independently save or commit a transaction owned by an outer operation.
-- Account for EF Core execution-strategy retries when writing transaction callbacks.
-- Do not perform external side effects inside retryable database transaction callbacks.
-- Keep database schema changes in the `Migrations` project and follow the established migration workflow.
+- `JwtProvider`;
+- `PasswordHasher`;
+- Access Token configuration;
+- Security Dependency Injection extensions.
 
-Inspect the relevant repository, entity configuration, unit-of-work implementation, and migration workflow before changing persistence behavior.
+Implements the corresponding ports declared in the Application layer.
 
-Do not assume test projects exist. Automated testing is deferred until after the MVP. Verify persistence changes using available build and static-analysis tooling, and report any verification that could not be performed.
+#### 3.1.8. Bootstrap.Api
 
-See `docs/backend/persistence.md` for detailed rules.
+Serves as the application's Composition Root.
 
-## 8. Error Handling
+Responsible for:
 
-Use the existing Result pattern and centralized HTTP error mapping.
+- creating the WebApplication Builder;
+- invoking Dependency Injection extensions;
+- configuring the application;
+- building the WebApplication;
+- starting the application.
 
-- Represent expected operation outcomes using the established result abstractions.
-- Use domain errors for domain-level failures.
-- Do not expose infrastructure exceptions as ordinary business errors.
-- Keep HTTP status mapping in the inbound HTTP layer.
-- Do not add HTTP-specific behavior to domain errors.
-- Follow the existing `ExceptionHandlingMiddleware` and shared error-status mapping conventions.
-- Preserve the established error contracts and avoid introducing a second error-handling mechanism for the same feature.
+This is where all required dependencies and adapters are assembled.
 
-Domain errors describe domain failures. HTTP status codes and transport-specific error responses belong to the inbound HTTP layer.
+#### 3.1.9. Migrations
 
-See `docs/backend/error-handling.md`.
+A separate project for storing EF Core migrations.
 
-## 9. Messaging and Future Integrations
+Contains:
 
-RabbitMQ, inbox/outbox processing, and Keycloak integration are planned capabilities, not assumptions about the current implementation.
+- Database migrations;
+- Model Snapshot;
+- `AppDbContextFactory`;
+- configuration for Design-time DbContext operations.
 
-Do not introduce these integrations into a feature unless the task explicitly requires that work and the relevant design is sufficiently established.
+Migrations are created and applied manually. There is no automatic migration execution during API startup.
 
-### 9.1. Intended Messaging Boundaries
+### 3.2. Dependency Graph
 
-The current application uses Wolverine for internal application handler dispatching, registered through `AddApplication`. Do not introduce a separate dispatcher abstraction unless a concrete requirement justifies it.
+Current Backend project dependencies:
 
-The planned messaging responsibilities are:
+```text
+Core.Abstractions
+       ↑
+       |
+Core.Domain
+       ↑
+       |
+Core.Application
+       ↑
+       |
+Core.Features ───────────────→ Adapters.Inbound.Http
+       ↑                              ↑
+       |                              |
+Adapters.Outbound.Postgres            |
+       ↑                              |
+       |                              |
+Migrations                     Bootstrap.Api
+                                      ↑
+                       ┌──────────────┼──────────────┐
+                       |              |              |
+                 Adapters.Http   Adapters.Postgres  Adapters.Security
+```
 
-- Internal application handler dispatching — the existing Wolverine integration.
-- `Adapters.Inbound.Messaging` — future inbound message consumption and inbox processing.
-- `Adapters.Outbound.RabbitMq` — future outbound broker publication and outbox processing.
-- `Contracts.Messaging` — future integration-event contracts, separated into `IntegrationEvents/In` and `IntegrationEvents/Out`.
+Complete list of Project References:
 
-These future projects and folders must not be treated as existing components unless they are present in the repository.
+| Project | Dependencies |
+|---|---|
+| `Core.Abstractions` | — |
+| `Core.Domain` | `Core.Abstractions` |
+| `Core.Application` | `Core.Abstractions`, `Core.Domain` |
+| `Core.Features` | `Adapters.Inbound.Http`, `Core.Application`, `Core.Domain` |
+| `Adapters.Inbound.Http` | `Core.Application` |
+| `Adapters.Outbound.Postgres` | `Core.Application`, `Core.Domain`, `Core.Features` |
+| `Adapters.Outbound.Security` | `Core.Application` |
+| `Bootstrap.Api` | HTTP, Postgres, and Security adapters, `Core.Application`, `Core.Features` |
+| `Migrations` | `Adapters.Outbound.Postgres` |
 
-### 9.2. Messaging Invariants
+#### 3.2.1. Architectural Compromises
 
-When implementing messaging, preserve the following intended design:
+The current architecture contains two non-typical dependencies:
 
-- Domain events and integration events are different concepts.
-- Domain events originate from aggregate-root behavior.
-- Business changes and their corresponding outbox records must be committed atomically.
-- Outbound publication must not occur directly inside a retryable database transaction callback.
-- Delivery is at least once; consumers must be idempotent.
-- Inbox and outbox processing must account for duplicate delivery and retry behavior.
-- The planned retention period for sent inbox/outbox records is seven days.
+1. `Core.Features` → `Adapters.Inbound.Http`.
+2. `Adapters.Outbound.Postgres` → `Core.Features`.
 
-Do not claim that domain-event dispatch, RabbitMQ publication, inbox/outbox persistence, or background workers are implemented unless the actual code confirms it.
+These are intentional decisions within the current architecture.
 
-See `docs/backend/messaging.md` when implementing messaging functionality.
+**Core.Features → Adapters.Inbound.Http**
 
-### 9.3. Authentication and Authorization
+Features use HTTP abstractions exclusively inside Endpoint classes. Handlers, Commands, Queries, Validators, Projections, and other components must not depend on the HTTP adapter.
 
-Authentication and authorization are evolving areas.
+If other components require HTTP-related functionality, it must be represented by an appropriate port in `Core.Application`.
 
-- The current code includes JWT generation and password hashing. Inspect the existing registration, login, and authentication configuration before changing their behavior.
-- Do not assume Keycloak or a dedicated authorization service is already implemented.
-- Do not assume that a complete authorization policy or permission system exists merely because authentication is configured.
-- Follow the existing code and the explicitly established requirements for the requested task.
-- Do not introduce a new authentication or authorization architecture without a concrete requirement and sufficient design decisions.
+**Adapters.Outbound.Postgres → Core.Features**
 
-## 10. Frontend and Infrastructure Scope
+The `IQueries` interfaces and Projections are located in their respective Features. This keeps the data retrieval contract and the Projection shape close to the functionality they belong to.
 
-Frontend architecture and implementation conventions are outside the scope of this document. Do not invent or impose frontend-specific architectural rules based on assumptions.
+The Postgres Adapter implements these contracts.
 
-The current backend infrastructure files are located under `backend/Monolith/infra/` and `backend/Monolith/docker/`, as described in Section 2.
+These dependencies must not be treated as accidental violations or changed independently during regular development.
 
-Nginx and additional deployment infrastructure are planned after the backend MVP. Do not assume they are already implemented.
+### 3.3. Application Flow
 
-Infrastructure operations, including Docker and Docker Compose execution, require the approval specified in `AGENTS.md`.
+The main HTTP request processing flow:
 
-Permission to edit an infrastructure configuration file does not automatically authorize running the associated services.
+```text
+HTTP Request
+     |
+     v
+Endpoint
+     |
+     v
+Command / Query
+     |
+     v
+Wolverine
+     |
+     v
+Handler
+     |
+     ├── Domain Entities
+     ├── Application Services
+     ├── Repository
+     ├── IQueries
+     └── IUnitOfWork
+     |
+     v
+Result / Projection / PagedResult
+     |
+     v
+Endpoint
+     |
+     v
+HTTP Response
+```
 
-Do not add infrastructure documentation or create infrastructure components merely because they are mentioned as future plans. Implement them only when the task explicitly requires them and the necessary design is established.
+The Endpoint is responsible for accepting the HTTP request, creating a Command or Query, and dispatching it through Wolverine.
 
-## 11. Testing and Verification
+Wolverine resolves the corresponding Handler and executes it.
 
-Automated testing is deferred until after the MVP.
+The Handler implements the use case by interacting with the domain model, services, and Persistence abstractions.
 
-- Do not create test projects or add automated tests unless explicitly requested.
-- Do not treat the absence of test projects as a defect.
-- Build the affected projects or solution when appropriate and permitted.
-- Run available static-analysis or validation tooling when relevant.
-- Inspect command results before reporting verification status.
-- Clearly distinguish checks that passed, checks that failed, and checks that were not run.
-- Do not claim that a build, test, migration, or infrastructure operation succeeded unless its result was actually checked.
-- Do not execute commands that require additional approval under `AGENTS.md` without obtaining that approval.
+Queries are used to retrieve data, while Repositories are used to modify state.
 
-Revisit the testing conventions after the MVP, when the testing strategy and project structure are established.
+The Endpoint converts the execution result into the appropriate HTTP response.
 
-## 12. Architectural Decision Procedure
+Detailed Application Flow rules are described in `docs/backend/application-flow.md`.
 
-When a requested change does not fit an obvious existing pattern, determine the answer in this order:
+### 3.4. Dependency Injection
 
-1. Identify the business behavior and its consistency requirements.
-2. Find an existing implementation with similar responsibilities.
-3. Identify the owning project and permitted dependency direction.
-4. Determine whether the change is a write operation, read operation, transport concern, or infrastructure integration.
-5. Reuse established abstractions when they satisfy the requirement.
-6. Introduce a new abstraction only when it solves a concrete problem.
-7. If the change requires a new architectural dependency, new infrastructure, or an unresolved business decision, ask for clarification rather than silently changing the architecture.
-8. Update the relevant documentation when architectural rules or established implementation conventions change.
+Each project is responsible for registering its own components through Dependency Injection extensions.
 
-The objective is to implement the requested behavior consistently with the existing system, not to redesign the architecture for every new feature.
+`Bootstrap.Api` invokes these extensions and assembles the application's dependencies.
+
+The main registration entry point:
+
+```csharp
+services
+    .AddFeatureServices(featuresAssembly)
+    .AddApplication(featuresAssembly)
+    .AddSecurity(configuration)
+    .AddPostgres(configuration)
+    .AddApi(configuration, featuresAssembly);
+```
+
+Some components are registered automatically through Reflection:
+
+- Feature Services;
+- Queries;
+- Repositories.
+
+Naming conventions based on class and interface suffixes are used for these registrations.
+
+The main components are registered with a Scoped lifetime.
+
+Specific registration rules and DI extension responsibilities are defined by the respective projects.
+
+### 3.5. API and Security
+
+#### 3.5.1. API
+
+The Backend uses ASP.NET Core Minimal APIs.
+
+Controllers are not used.
+
+Each Endpoint implements `IEndpoint` and is located in its corresponding Feature.
+
+Current route format:
+
+```text
+/api/v1/...
+```
+
+`v1` is a regular route segment. A separate API versioning mechanism is not currently used.
+
+All Endpoints have OpenAPI metadata. Swagger UI is generated based on Minimal API metadata.
+
+Using OpenAPI JSON as a separate contract for the Frontend is planned but has not yet been implemented.
+
+#### 3.5.2. Authentication
+
+JWT Bearer is used for authentication.
+
+JWTs are created through `IJwtProvider`, implemented in `Adapters.Outbound.Security`.
+
+The token contains:
+
+- Subject — User ID;
+- Role — a set of user roles.
+
+The token is signed using HMAC SHA-256.
+
+Token validation is performed through ASP.NET Core JWT Bearer.
+
+#### 3.5.3. Authorization
+
+Authorization is implemented at two levels:
+
+**Endpoint-level authorization**
+
+- Authentication;
+- Role-based authorization;
+- `RequireAuthorization()`;
+- `RequireRoles()`.
+
+Role checks are performed through a custom Authorization Handler that retrieves the user's current roles from the database.
+
+**Handler-level authorization**
+
+Handlers verify whether the user has access to a specific resource, including whether the resource belongs to the current user.
+
+Thus, role-based authorization and resource ownership checks are separate mechanisms.
+
+### 3.6. Persistence
+
+The primary database is PostgreSQL.
+
+Entity Framework Core is used to interact with it.
+
+The current data access approach:
+
+- Reads — through Queries;
+- Writes — through Repository;
+- Transaction management — through Unit of Work.
+
+EF Core works directly with Domain Entities; separate Persistence Models are not used.
+
+Each Entity has its own Entity Configuration.
+
+Queries are implemented in the Postgres Adapter, while their contracts and Projections are located in the corresponding Features.
+
+Current Queries use LINQ Query Syntax.
+
+Detailed database access rules are described in `docs/backend/persistence.md`.
+
+### 3.7. Messaging
+
+Wolverine is used exclusively as an internal dispatcher between Endpoints and Handlers.
+
+At the current stage:
+
+- Wolverine dispatches Commands and Queries;
+- FluentValidation is integrated into the Wolverine pipeline;
+- RabbitMQ is not connected;
+- inter-service communication is not implemented;
+- Outbox is not implemented.
+
+`IDomainEvent` and `IIntegrationEvent` already exist in Core.Abstractions, and Domain Entities support the Domain Events mechanism.
+
+Some code for future event handling in Unit of Work is currently commented out.
+
+In the future, RabbitMQ is planned for inter-service communication, and Outbox is planned for reliable event publishing.
+
+These are future development directions, not current implementations.
+
+### 3.8. Configuration
+
+Backend configuration follows the Options Pattern.
+
+All configuration sections are bound to separate Options classes and accessed through `IOptions<T>`.
+
+Direct configuration access through `IConfiguration` in application components is not the current approach.
+
+Current configuration organization:
+
+- Production — environment variables passed to the container through `.env`;
+- `appsettings.json.example` — an example of required configuration parameters and a reference for DevOps;
+- Development — local `appsettings.Development.json`, which is not committed to Git.
+
+### 3.9. Logging
+
+The standard `Microsoft.Extensions.Logging.ILogger` is used for logging.
+
+No separate logging provider or centralized log collection system is currently connected.
+
+### 3.10. Development Status
+
+The following capabilities must not be considered implemented:
+
+| Capability | Status |
+|---|---|
+| RabbitMQ | Planned |
+| Outbox Pattern | Planned |
+| Domain / Integration Events dispatch | Not activated |
+| Automated tests | Not currently present |
+| CI pipeline | Not configured |
+| CD pipeline | Not configured |
+| Deployment server | Not available |
+| OpenAPI JSON as a separate contract | Planned |
+| API Rate Limiting | Not implemented |
+| Separate DB users | Not configured |
+| Restriction of external PostgreSQL access | Not configured |
+
+## 4. Frontend
+
+The Frontend is a web application built with **React**.
+
+No additional architectural details are specified in this document yet.
+
+## 5. Mobile
+
+The Mobile application is planned to be built with **React Native**.
+
+The `mobile/` directory is currently empty. No application structure or architecture has been implemented yet.
+
+## 6. Infrastructure
+
+Infrastructure is maintained separately from Backend, Frontend, and Mobile application code.
+
+The current infrastructure is based on Docker Compose and Nginx.
+
+### 6.1. Docker Structure
+
+The container environment is divided into three independent Compose configurations:
+
+1. Frontend.
+2. Backend.
+3. Shared Infrastructure.
+
+Current structure:
+
+```text
+BoostHub/
+│
+├── frontend/
+│   ├── docker/
+│   │   └── Dockerfile
+│   └── infra/
+│       ├── docker-compose.yml
+│       └── .env
+│
+├── backend/
+│   └── Monolith/
+│       ├── docker/
+│       │   └── Dockerfile
+│       └── infra/
+│           ├── docker-compose.yml
+│           └── .env
+│
+├── mobile/
+│
+└── infra/
+    ├── docker-compose.yml
+    └── .env
+```
+
+Each Compose configuration has its own `.env` file and can be started or stopped independently.
+
+### 6.2. Frontend Compose
+
+`frontend/infra/docker-compose.yml` is responsible for starting the containers and services required by the Frontend.
+
+The Frontend Dockerfile is located in `frontend/docker/`.
+
+### 6.3. Backend Compose
+
+`backend/Monolith/infra/docker-compose.yml` is responsible for starting:
+
+- Backend API;
+- PostgreSQL.
+
+The Backend uses a multi-stage Dockerfile located in `backend/Monolith/docker/`.
+
+### 6.4. Shared Infrastructure Compose
+
+`infra/docker-compose.yml` is responsible for starting Nginx.
+
+Nginx acts as a reverse proxy and terminates HTTPS/TLS connections.
+
+### 6.5. Independent Startup
+
+Each part can be started and stopped independently through its own Docker Compose configuration.
+
+However, independent startup does not guarantee that all components will work correctly on their own.
+
+For example, Nginx can be started without the Frontend and Backend, but it will not be able to proxy requests correctly to unavailable upstream services.
+
+### 6.6. Additional Components
+
+The ability to start pgAdmin for local development is provided.
+
+The current infrastructure does not include Redis, RabbitMQ, or MinIO.
+
+Separate Development Compose configurations do not exist. The current Compose configurations are intended for Production.
+
+### 6.7. Deployment Status
+
+At the current stage:
+
+- CI/CD is not configured;
+- no deployment server is available;
+- no CD pipeline exists;
+- PostgreSQL has no separate restriction on external access;
+- separate database users for the application and administrative access are not configured.
+
+CORS allows all origins (`*`).
+
+Rate limiting and additional HTTP request size restrictions are not configured.

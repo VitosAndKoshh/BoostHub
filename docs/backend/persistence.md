@@ -1,189 +1,305 @@
-# Persistence and Transactions
+# Persistence
 
-This document defines the persistence boundaries and implementation rules for BoostHub.
+## 1. General Overview
 
-## 1. Current Persistence Architecture
+BoostHub uses PostgreSQL as its database and Entity Framework Core as its current ORM.
 
-The backend uses EF Core and PostgreSQL.
+Persistence responsibilities are distributed across the following components:
 
-Persistence implementation belongs in `Adapters.Outbound.Postgres`. Application-facing abstractions belong in `Core.Application`. Domain types belong in `Core.Domain`.
+- `Core.Application` — defines persistence abstractions and contracts.
+- `Core.Domain` — contains domain entities and value objects.
+- `Core.Features` — owns feature-specific query contracts and projections.
+- `Adapters.Outbound.Postgres` — implements persistence abstractions and contains EF Core configurations.
+- `Migrations` — contains database migrations.
 
-The `Migrations` project contains EF Core migrations and design-time tooling. `Bootstrap.Api` composes the application at startup.
+The persistence layer follows two approaches depending on the operation:
 
-The application uses Light CQRS with one database:
+- **Repositories** — used for retrieving and modifying domain entities.
+- **Queries** — used for read operations that return feature-specific projections.
 
-- Write operations use the domain model and persistence abstractions.
-- Read operations use read ports and projections.
-- No separate read database or synchronization pipeline is currently used.
+## 2. Entity Framework Core
 
-## 2. Ownership Rules
+### 2.1. Domain Entities
 
-| Concern | Owner |
-|---|---|
-| Repository and persistence ports | `Core.Application` |
-| Read-port interfaces | `Core.Application` |
-| Projection types returned by read ports | `Core.Application` |
-| Unit-of-work contract | `Core.Application` |
-| EF Core `DbContext` | `Adapters.Outbound.Postgres` |
-| EF Core entity configurations | `Adapters.Outbound.Postgres` |
-| Repository implementations | `Adapters.Outbound.Postgres` |
-| PostgreSQL read-query implementations | `Adapters.Outbound.Postgres` |
-| Unit-of-work implementation | `Adapters.Outbound.Postgres` |
-| EF Core migrations and design-time factory | `Migrations` |
-| Dependency composition | `Bootstrap.Api` and owning adapter registration extensions |
+EF Core works directly with Domain Entities.
 
-The PostgreSQL adapter must not reference `Core.Features`.
+Separate persistence models are not used. Domain Entities are mapped directly to database tables through EF Core configurations.
 
-Do not place HTTP response DTOs in persistence contracts. Read-port projections are application-facing results of database queries, not HTTP transport contracts.
+Entity configuration classes are located in `Adapters.Outbound.Postgres`, inside the `EntityConfigurations` directory.
 
-## 3. Repository Responsibilities
+Each Entity must have its own configuration class implementing:
 
-Use repository abstractions for operations that benefit from a domain-oriented persistence boundary, especially write-side aggregate retrieval and persistence.
+```csharp
+IEntityTypeConfiguration<TEntity>
+```
 
-- Keep repository interfaces in `Core.Application`.
-- Implement them in `Adapters.Outbound.Postgres`.
-- Keep EF Core and PostgreSQL details in the implementation.
-- Do not expose `DbContext`, EF Core entity entries, or provider-specific types through application ports.
-- Do not create one repository method for every possible query without a concrete use case.
-- Do not create a universal repository with many unrelated parameters.
+Configurations are applied automatically through:
 
-A repository is not a requirement for every table. Choose abstractions based on actual use cases and consistency boundaries.
+```csharp
+modelBuilder.ApplyConfigurationsFromAssembly(
+    typeof(AppDbContext).Assembly);
+```
 
-## 4. Read Ports and Projections
+### 2.2. Entity Configuration Rules
 
-Read queries should retrieve the data required by a use case without unnecessarily materializing complete domain aggregates.
+Entity configurations must explicitly define the database mapping.
 
-Read-port interfaces and the projection types they return belong together in `Core.Application`.
+The established conventions include:
 
-PostgreSQL implements these interfaces in `Adapters.Outbound.Postgres`.
+- Explicit column names using `HasColumnName`.
+- Explicit required navigation configuration using `Navigation(...).IsRequired()` where applicable.
+- Foreign keys without navigation properties using `HasOne<OtherEntity>().WithMany().HasForeignKey(...)`.
+- Enum properties stored as strings.
+- Explicit delete behavior for relationships, such as `Restrict`.
 
-Rules:
+Relationships are configured without introducing navigation properties into Domain Entities.
 
-- Define projections around real query scenarios.
-- Allow a projection to combine fields from multiple tables when needed.
-- Allow different projections for list, detail, administrative, or other distinct scenarios.
-- Perform filtering, ordering, pagination, joins, and projection in the database where appropriate.
-- Prefer a single database query where practical.
-- Avoid loading entities and mapping them into a projection when a direct database projection is sufficient.
-- Do not make the persistence adapter depend on feature-specific response DTOs.
-- Do not create a separate read-model project without a concrete architectural reason.
+### 2.3. Value Object Mapping
 
-Do not create a read repository for every domain entity automatically. Organize ports around the required read operations and relevant subject areas.
+Value Objects are mapped using EF Core `OwnsOne`.
 
-Read handlers belong in `Core.Features` and must not inject `DbContext`.
+Nested Value Objects are mapped through nested `OwnsOne` configurations.
 
-## 5. EF Core Entity Configurations
+Value Objects remain fully immutable in the Domain layer. EF Core mapping must not introduce mutable public state or bypass their domain construction rules.
 
-Entity mapping belongs in the established entity-configuration structure in `Adapters.Outbound.Postgres`.
+## 3. Repositories
 
-When changing a domain model or its persistence representation:
+### 3.1. Responsibilities
 
-1. Inspect the current entity configuration.
-2. Follow existing table, column, key, index, relationship, and conversion conventions.
-3. Preserve domain encapsulation rather than adding public setters solely to simplify mapping.
-4. Configure value-object persistence using the existing project's approach.
-5. Add or update indexes and constraints when required by established data-integrity requirements.
-6. Generate and inspect the appropriate migration when the database schema changes.
-7. Verify that model configuration and migration output agree.
+Repositories are used for operations involving persisted Domain Entities, particularly when an Entity needs to be retrieved or modified.
 
-Do not invent a new mapping strategy for one entity when an established strategy already supports the requirement.
+Repository interfaces are defined in:
 
-Database constraints complement domain validation; they do not replace the need to protect domain invariants.
+`Core.Application/Ports/Persistence/Repositories`
 
-## 6. Unit of Work
+Implementations are located in:
 
-The application-facing `IUnitOfWork` contract belongs in `Core.Application`. Its EF Core implementation belongs in `Adapters.Outbound.Postgres`.
+`Adapters.Outbound.Postgres`
 
-Follow the existing unit-of-work API rather than introducing direct transaction management into handlers.
+### 3.2. Repository Structure
 
-The current implementation provides `SaveChangesAsync` and `ExecuteInTransactionAsync` overloads for operations with and without a return value.
+Each Entity has its own Repository interface and implementation.
 
-The established transaction behavior is:
+Generic CRUD repositories are not used.
 
-- The EF Core execution strategy wraps the transaction operation.
-- If an existing EF Core transaction is active, the nested operation executes its callback without creating, committing, or rolling back its own transaction. It also does not independently call `SaveChangesAsync`.
-- Otherwise, the operation creates a transaction, executes the callback, saves changes through `SaveChangesAsync`, and commits the transaction.
-- If an exception occurs while executing an operation that owns the transaction, that transaction is rolled back and the exception is propagated.
-- The outer operation remains responsible for saving changes and committing when nested operations participate in its transaction.
+Repository contracts should expose operations required by the corresponding use cases rather than providing unrestricted generic data access.
 
-Inspect the actual implementation before changing these semantics.
+Handlers interact with Repository abstractions and do not directly depend on EF Core implementations.
 
-Do not make nested operations commit an outer transaction. Do not introduce a second unit-of-work abstraction without a concrete need.
+## 4. Queries
 
-## 7. Execution Strategy and Retry Safety
+### 4.1. Ownership and Implementation
 
-EF Core execution strategies may retry the transaction callback.
+Query contracts and their corresponding Projections belong to individual Features.
 
-Therefore:
+The query interfaces are implemented in `Adapters.Outbound.Postgres`.
 
-- Assume the callback can execute more than once.
-- Keep callback operations retry-safe.
-- Do not send emails, publish broker messages, call external payment APIs, or perform other irreversible external side effects inside the retryable callback.
-- Avoid generating externally visible effects that can be duplicated when a database operation is retried.
-- Use an established idempotency mechanism where repeated execution could otherwise cause incorrect state.
+This means:
 
-External effects that must follow a successful database commit require an appropriate reliable-delivery mechanism. The planned outbox design is documented in `messaging.md`; do not assume it exists until the implementation is present.
+- The Feature defines what data is required and the shape of the returned data.
+- The persistence adapter defines how that data is retrieved.
 
-## 8. Domain Events and Persistence
+Each Feature maintains its own Projection, even when another Feature requires a similar data shape.
 
-Domain-event dispatching through the unit-of-work is a planned capability and must not be assumed to be implemented.
+A Projection serves as both the read model and the response model. An additional DTO mapping layer is not required.
 
-The current `UnitOfWorkBase` saves changes through EF Core without dispatching domain events. The domain-event dispatching code is not active.
+### 4.2. LINQ Query Syntax
 
-When implementing domain-event dispatching:
+Query implementations must use LINQ Query Syntax.
 
-- Collect domain events from the relevant tracked aggregate roots.
-- Dispatch or map events according to the established domain-event handling design.
-- Persist any outbox records in the same transaction as the business state changes.
-- Do not publish directly to RabbitMQ inside the transaction callback.
-- Do not clear events before the corresponding handling and persistence work has succeeded according to the design.
-- Make the implementation safe under execution-strategy retries.
+LINQ Method Syntax must not be used for query construction.
 
-Follow `messaging.md` for the intended outbox/inbox architecture.
+The established query structure is:
 
-## 9. Migrations
+1. Define the initial `from` and required `join` clauses.
+2. Store the query in a `var query` variable.
+3. Apply optional filters through `if` statements.
+4. Apply optional sorting through `if` statements.
+5. Project the result using `select`.
 
-The `Migrations` class library owns EF Core migrations and the design-time `DbContext` factory.
+Example:
 
-When changing the schema:
+```csharp
+var query =
+    from entity in dbContext.Entities
+    join related in dbContext.RelatedEntities
+        on entity.RelatedId equals related.Id
+    select new EntityProjection
+    {
+        Id = entity.Id
+    };
 
-1. Inspect the migration project and its configuration.
-2. Confirm the correct startup project, target project, and connection configuration.
-3. Use the established EF Core migration workflow.
-4. Inspect the generated migration and model snapshot.
-5. Verify that the migration represents the intended schema change.
-6. Do not apply migrations to a database unless the task and the applicable tool-permission rules authorize it.
+if (request.Filter is not null)
+{
+    query = query.Where(...); // Not allowed
+}
+```
 
-Migration commands depend on the working directory, project paths, and explicit EF CLI arguments. Do not assume that a command uses the directory containing a script or project file as its working directory.
+The example above is illustrative only: query construction must use query expressions, including optional filtering and sorting.
 
-Keep migration connection settings separate from ordinary application configuration where the existing setup requires it. Never commit credentials or secrets.
+### 4.3. Filtering, Sorting, and Pagination
 
-## 10. Transactions and Business Operations
+Filtering and sorting parameters are passed through the corresponding Query directly to the `IQueries` implementation.
 
-Choose transaction boundaries according to business consistency requirements.
+All filtering and sorting must be applied at the database query level before pagination.
 
-Use a transaction when several database changes must succeed or fail together. Do not wrap every read or every simple operation in an unnecessary explicit transaction.
+Queries commonly use `AsNoTracking` for read operations and `ToPaginatedResultAsync` when pagination is required.
 
-For money movement, wallet balances, transfers, holds, and order settlement, verify the business invariants, concurrency requirements, and transaction boundaries before implementing the operation. Do not infer financial semantics from class names alone.
+### 4.4. Pagination
 
-Ask for clarification if the required atomicity, allowed state transitions, or failure behavior is not specified.
+Pagination is handled through the application's pagination abstractions.
 
-## 11. Verification and Future Testing
+The internal query result is represented by `PagedResult<T>`.
 
-Automated testing is deferred until after the MVP. Do not create test projects or add automated tests unless explicitly requested.
+It contains:
 
-When testing is introduced, persistence behavior should be verified at the appropriate level:
+- `Items`
+- `TotalCount`
+- `Page`
+- `Size`
 
-- Unit tests verify domain behavior without a database.
-- Integration tests verify EF Core mappings, query behavior, transaction semantics, and PostgreSQL-specific behavior where relevant.
-- Concurrent and retry-sensitive operations should be tested when they are important to correctness.
-- Migrations and model configuration should be verified for consistency.
+The HTTP layer maps it to `PagedResponse<T>`, which additionally contains:
 
-Use the established test infrastructure when it becomes available. Do not replace a required PostgreSQL integration test with a mock that cannot verify database behavior.
+- `TotalPages`
+- `HasNext`
+- `HasPrevious`
 
-## 12. Related Documentation
+The HTTP pagination defaults are:
 
-- Domain invariants and entity conventions: `domain-modeling.md`.
-- Handler and query implementation: `application-flow.md`.
-- Error propagation: `error-handling.md`.
-- Outbox/inbox and reliable delivery: `messaging.md`.
+- `Page = 1`
+- `Size = 20`
+
+Page values are normalized to at least `1`, while Size is clamped to the range `1–100`.
+
+These values are normalized rather than rejected through validation.
+
+## 5. Unit of Work and Transactions
+
+### 5.1. Unit of Work
+
+The application uses `IUnitOfWork` to control persistence operations.
+
+Handlers are responsible for explicitly deciding when changes should be saved or when a transaction is required.
+
+The Unit of Work uses the same scoped `AppDbContext` instance as the corresponding Repository implementations.
+
+### 5.2. Single Save Operation
+
+For a use case requiring a single database save operation, use:
+
+```csharp
+await unitOfWork.SaveChangesAsync(cancellationToken);
+```
+
+### 5.3. Transactional Operations
+
+For a use case requiring multiple database operations to be executed atomically, use:
+
+```csharp
+await unitOfWork.ExecuteInTransactionAsync(
+    async ct =>
+    {
+        // Database operations
+    },
+    cancellationToken);
+```
+
+`ExecuteInTransactionAsync` automatically calls `SaveChangesAsync` after the delegate completes successfully.
+
+Do not call `SaveChangesAsync` separately inside the transaction delegate.
+
+The transaction is committed when the operation succeeds and rolled back when an exception occurs.
+
+### 5.4. Execution Strategy
+
+The transaction implementation may use EF Core execution strategies to retry transient database failures.
+
+As a result, the transaction delegate may execute more than once.
+
+Operations inside the delegate must account for this behavior and must not assume that the delegate is executed exactly once.
+
+## 6. Database Migrations
+
+### 6.1. Separate Migrations Project
+
+Database migrations are maintained in the separate `Migrations` project.
+
+This project references `Adapters.Outbound.Postgres`, where `AppDbContext` and its EF Core configurations are defined.
+
+### 6.2. Design-Time DbContext Factory
+
+The migrations project contains an `AppDbContextFactory` used to create the DbContext during design-time operations.
+
+The factory loads:
+
+- `appsettings.Development.json` as a required configuration file.
+- Environment variables.
+
+It configures PostgreSQL through `UseNpgsql` and specifies the migrations assembly.
+
+The migrations project's `appsettings.Development.json` is separate from the production runtime configuration.
+
+### 6.3. Migration Execution
+
+Migrations are created and applied manually through the .NET CLI.
+
+The API does not automatically create or apply database migrations during startup.
+
+The database schema must be prepared before the application starts.
+
+## 7. Database Seeding
+
+Database seeding is executed automatically during application startup through `SeedDbAsync`.
+
+The current seeding process consists of two seeders:
+
+1. `RoleSeeder`
+2. `AdminSeeder`
+
+### 7.1. RoleSeeder
+
+`RoleSeeder` creates the default roles if no roles exist in the database.
+
+If roles are already present, it does not seed them again.
+
+### 7.2. AdminSeeder
+
+`AdminSeeder` creates the initial administrator account if it does not already exist.
+
+The administrator data is provided through `AdminOptions`.
+
+### 7.3. Migration Dependency
+
+Seeding assumes that database migrations have already been applied.
+
+Seeders are responsible for inserting initial data, not for creating or updating the database schema.
+
+## 8. Dependency Injection
+
+Persistence implementations are registered through the PostgreSQL adapter's dependency injection extension.
+
+Repository and Queries implementations use Scoped lifetime.
+
+The current registration mechanism uses reflection:
+
+- Repository implementations are discovered through the `Repository` suffix.
+- Query implementations are discovered through the `Queries` suffix.
+- Corresponding interfaces are matched by their naming conventions.
+
+This allows persistence implementations to be registered without manually adding each implementation to the DI configuration.
+
+## 9. Current Persistence Boundaries
+
+The current persistence architecture follows these rules:
+
+- Domain Entities are mapped directly through EF Core.
+- No separate persistence entity models are used.
+- Repositories handle domain entity access and modifications.
+- Queries handle read operations and return Feature Projections.
+- Query contracts and Projections are owned by Features.
+- EF Core implementations are contained in the PostgreSQL adapter.
+- Unit of Work controls saving and transaction boundaries.
+- Database migrations are maintained separately and applied manually.
+- Database seeding runs during application startup and assumes the schema already exists.
+
+EF Core is the current implementation. Replacing query implementations with Dapper is a possible future change, not part of the current architecture.

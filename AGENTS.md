@@ -1,97 +1,283 @@
 # AGENTS.md
 
-## Project Overview
+## 1. Purpose
 
-BoostHub is a game boosting marketplace. The repository contains a frontend application and a .NET 10 backend monolith built with ASP.NET Core Minimal APIs, EF Core, and PostgreSQL.
+This document defines the global rules for AI agents working with the BoostHub repository.
 
-Frontend architecture is outside the scope of the backend instructions in this document. Do not invent frontend conventions or requirements.
+Agents must follow these instructions when analyzing, modifying, creating, or documenting project code.
 
-Backend infrastructure is located under `backend/Monolith/infra/` and `backend/Monolith/docker/`. Additional infrastructure, including Nginx, is planned after the backend MVP.
+The rules apply to all parts of the repository unless a more specific instruction explicitly overrides them.
 
-## Working Principles
+Before starting a task, the agent must inspect the relevant project structure and existing implementation instead of making assumptions about the architecture.
 
-- Use the information and context already established during the current task.
-- Do not repeat inspections, searches, documentation reads, or verification steps when their results are already available and remain relevant.
-- Revisit previously inspected information only when it may have changed, is incomplete, conflicts with new findings, or is necessary for a newly discovered requirement.
-- Prefer targeted inspection over broad repository exploration.
-- Do not invent requirements, duplicate documentation, or implement unrequested features.
-- Do not assume planned functionality, infrastructure, or projects already exist.
+## 2. General Development Rules
 
-## Before Making Changes
+### 2.1. Follow the Existing Architecture
 
-1. Read `README.md` and `architecture.md` if they have not already been read in the current task or their contents may have changed.
-2. Read relevant documentation under `docs/backend/` when it is needed to understand the requested change.
-3. Check applicable nested `AGENTS.md` files and relevant skills under `.agents/skills/`. Read only the instructions relevant to the requested task.
-4. Inspect existing implementations and conventions in the affected areas before introducing new abstractions or changing established behavior.
-5. Ask for clarification when ambiguity materially affects business rules, security, API contracts, or architecture.
+- Follow the architecture documented in `architecture.md`.
+- Follow the conventions and implementation patterns already established in the project.
+- Prefer consistency with existing code over introducing alternative approaches.
+- Do not introduce new architectural patterns, abstractions, or dependencies without approval.
+- Do not duplicate existing functionality when an appropriate implementation already exists.
+- Do not make unrelated changes outside the task scope.
 
-Do not reread the same documentation or inspect the same implementation repeatedly without a concrete reason.
+If the requested implementation conflicts with the current architecture, inform the user and explain the conflict before proceeding.
 
-If the required information is already available and sufficiently clear, proceed without repeating these steps.
+### 2.2. Task Scope
 
-## Architecture and Conventions
+For regular development tasks:
 
-- Follow `architecture.md` for project responsibilities, dependency direction, domain modeling, CQRS, persistence, messaging, and application composition.
-- Follow relevant documentation under `docs/backend/` for detailed implementation conventions.
-- Follow applicable skills under `.agents/skills/` for specialized implementation conventions.
-- Do not introduce architectural patterns, abstractions, dependencies, projects, or infrastructure without concrete justification.
-- Keep documentation consistent with the implementation and distinguish planned functionality from implemented functionality.
-- Do not introduce magic strings or values where named constants are appropriate. Follow the project's existing constants and configuration conventions.
-- Preserve established error handling, validation, dependency injection, transaction, and persistence conventions.
-- Keep changes within the owning project and respect the established project dependency direction.
-- Do not modify frontend architecture or introduce frontend conventions unless explicitly requested.
+- Implement only what is required by the task.
+- Do not perform unrelated refactoring.
+- Do not reorganize existing files or directories.
+- Do not rewrite existing implementations simply because another approach seems preferable.
+- Do not change established architectural decisions.
 
-## Implementation and Verification
+If a refactoring opportunity is discovered, explain the issue and propose a separate refactoring task. Do not perform it as part of the current task without approval.
 
-- Make the smallest complete change that satisfies the request.
-- Inspect relevant existing code before modifying it. Do not repeatedly inspect code that has already been examined and remains unchanged.
-- Do not duplicate existing functionality or validation.
-- Do not modify unrelated code or overwrite existing user work.
-- Do not create test projects or add automated tests unless explicitly requested. Automated testing is deferred until after the MVP.
-- Do not treat the absence of test projects as a defect.
-- Build affected projects or the solution when appropriate. Prefer the narrowest sufficient verification.
-- Run static-analysis or other validation tooling only when it provides meaningful additional confidence and is permitted.
-- Do not repeat a successful verification command if no relevant changes have been made since it was executed.
-- If code changes after verification, rerun only the checks affected by those changes.
-- Inspect command results before reporting verification status.
-- Clearly distinguish successful checks, failed checks, and checks that were not performed.
-- Never claim a command, build, test, migration, or infrastructure operation succeeded unless its result was checked.
-- Report the changes made, relevant design decisions, verification results, and known limitations.
+### 2.3. NuGet Dependencies
 
-## Git and Branching
+Adding, removing, or updating NuGet packages always requires explicit user approval.
 
-- Perform every file-changing task on a dedicated working branch, never directly on its base branch.
-- Determine the base branch from the user's instructions or established repository workflow. Inspect the Git state and repository configuration when necessary.
-- Ask for clarification only when the base branch remains materially ambiguous after checking the available information.
-- Use the following branch naming format:
+The agent must not modify package versions or introduce new package dependencies independently.
 
-  `<type>/<base-branch>/<short-description>`
+## 3. Project Structure Rules
 
-- Use a lowercase, hyphen-separated description of 2–3 words.
+### 3.1. Creating Features
 
-  Example: `docs/main/update-agent-rules`
+The agent is allowed to create new Features when required by the task.
 
-- Supported types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
-- Do not commit unrelated user changes, overwrite existing work, force-push, or rewrite shared history without authorization.
-- Do not push a branch unless the user has explicitly authorized pushing.
-- Do not merge a pull request or approve it on the user's behalf. The user retains responsibility for approving and merging changes.
-- Inspect the working tree before performing operations that could affect existing changes.
-- Never discard or overwrite user changes to make a task easier.
+New Features must follow the existing Feature organization and naming conventions.
 
-## Tool Permissions
+### 3.2. Components Inside Features
 
-- Git operations, project file edits, and .NET CLI operations are authorized within the scope of the task, subject to the rules above.
-- Obtain explicit approval before running Docker or Docker Compose, starting or stopping infrastructure services, installing software, running non-Git/non-.NET scripts, or accessing external systems.
-- File-edit permission does not imply permission to execute the modified configuration or start the associated services.
-- Never bypass approval requirements through another tool or execution method.
-- If an action requires approval, explain what action is needed and why, then wait for authorization.
-- Follow repository protections and all applicable security requirements.
+Inside an existing or newly created Feature, the agent may create only components consistent with the established Feature structure.
 
-## Documentation Maintenance
+Depending on the use case, these may include:
 
-- Update existing documentation when a change modifies an established architectural rule, implementation convention, or documented workflow.
-- Do not create duplicate documentation or introduce documentation for areas outside the task's scope.
-- Do not create frontend or infrastructure documentation unless explicitly requested or required by an established repository decision.
-- Keep planned functionality clearly distinguished from implemented functionality.
-- Do not silently resolve unresolved architectural or business decisions through documentation changes.
-- Avoid unnecessary documentation changes when the existing documentation remains accurate.
+- Endpoint;
+- Handler;
+- Command or Query;
+- Validator;
+- Projection;
+- Mapper;
+- Request / Response;
+- other already established Feature components.
+
+Only create components that are actually necessary.
+
+For example, a Mapper is optional and must not be created when direct mapping or Projection usage is sufficient.
+
+Do not create unnecessary interfaces, services, DTOs, or additional abstraction layers.
+
+### 3.3. Changes Outside the Established Structure
+
+The agent must ask for explicit user approval before introducing a new structural element outside the established Feature, Queries, or Repository areas.
+
+This includes, but is not limited to:
+
+- new top-level project directories;
+- new architectural layers;
+- new shared infrastructure directories;
+- new cross-cutting component groups;
+- new architectural abstractions that change the established project organization.
+
+The agent must explain:
+
+1. Why the new structural element is needed.
+2. What problem it solves.
+3. Where it will be located.
+4. How it affects existing project dependencies and organization.
+
+Do not implement the proposed structural change until the user approves it.
+
+## 4. Refactoring Rules
+
+Refactoring tasks are treated differently from regular development tasks.
+
+When the user explicitly requests a refactoring:
+
+- Architectural changes are allowed within the approved scope.
+- Files and directories may be moved.
+- Existing implementations may be rewritten.
+- Dependencies may be reorganized.
+- Existing abstractions may be changed or replaced.
+
+Before starting the refactoring, the agent must:
+
+1. Analyze the current implementation.
+2. Identify the parts that need to be changed.
+3. Explain the planned changes to the user.
+4. Wait for the user's approval of the refactoring plan.
+
+Refactoring must be performed in a dedicated branch following the `refactor/...` naming convention.
+
+Do not include unrelated feature development in a refactoring task.
+
+## 5. Git Workflow
+
+### 5.1. Branching
+
+Create a new branch for each task.
+
+Branches must be based on the appropriate source branch. The current development branch is `dev`.
+
+Branch naming format:
+
+```text
+type/base-branch/description
+```
+
+Where:
+
+- `type` — task type;
+- `base-branch` — source branch;
+- `description` — short description of the task, consisting of 1–3 words separated by hyphens.
+
+Supported branch types include:
+
+- `feat`;
+- `fix`;
+- `refactor`;
+- `docs`;
+- `test`;
+- `chore`;
+- `build`;
+- `ci`;
+- `perf`;
+- `style`;
+- `revert`.
+
+Examples:
+
+```text
+feat/dev/user-profile
+fix/dev/pagination
+refactor/dev/domain-errors
+docs/dev/update-architecture
+```
+
+Do not reuse an existing task branch for a new task.
+
+### 5.2. Commits
+
+The agent may create a commit after successfully completing the task and passing the required build.
+
+Commit messages must clearly describe the implemented changes.
+
+Before committing:
+
+- Inspect the Git status.
+- Verify that all staged changes belong to the current task.
+- Do not include unrelated user changes.
+
+Using `git add -A` is allowed only when the agent has verified that all changed files belong to the current task.
+
+### 5.3. Pull Requests
+
+After creating a commit, the agent may create a Pull Request targeting the source branch from which the task branch was created.
+
+The current default target branch is `dev`.
+
+The Pull Request must describe the implemented changes and their purpose.
+
+## 6. Build and Verification
+
+### 6.1. Mandatory Build
+
+A successful `dotnet build` is mandatory before creating a commit for Backend changes.
+
+The agent must not commit Backend changes if the build fails.
+
+If the build fails, the agent must:
+
+- report that the build failed;
+- state how many errors occurred;
+- describe the errors;
+- explain what was implemented before the failure;
+- avoid claiming that the task is complete.
+
+The agent must not hide build errors or treat a failed build as successful verification.
+
+### 6.2. Tests
+
+The project currently has no automated test suite.
+
+Do not assume that tests exist or introduce a new testing strategy without an explicit task or approval.
+
+When an automated test suite is introduced in the future, successful test execution will also become a mandatory verification step before committing changes.
+
+### 6.3. Other Verification
+
+When appropriate, the agent should perform additional checks relevant to the task, such as:
+
+- checking the resulting Git diff;
+- verifying project references;
+- checking configuration consistency;
+- checking that no unrelated files were modified.
+
+Report relevant verification results accurately.
+
+## 7. Documentation Rules
+
+Documentation must reflect the actual implementation.
+
+The agent must not silently change documentation or create new documentation files as part of an ordinary feature task.
+
+If an implementation change makes existing documentation outdated or requires additional documentation, the agent must report:
+
+- which documentation needs updating;
+- the relevant file path;
+- why the change is necessary.
+
+Documentation updates should be handled as a separate approved task.
+
+## 8. Skills
+
+The repository uses dedicated Skills for recurring development workflows.
+
+Current Skills:
+
+- `create-feature` — creating and organizing Features;
+- `domain-modeling` — working with Entities, Value Objects, and domain rules;
+- `ef-core-persistence` — working with EF Core, Entity Configurations, Queries, Repositories, and persistence;
+- `api-endpoint` — creating and configuring HTTP Endpoints.
+
+When a task matches an existing Skill, the agent must follow its instructions.
+
+Skills provide task-specific procedures and complement this document. They do not override the global architectural constraints defined here.
+
+## 9. Task Completion Report
+
+After completing a task, the agent must provide a concise report containing the following information:
+
+1. **Implementation summary** — what was implemented or changed.
+2. **Changed files** — the files created, modified, or deleted.
+3. **Build result** — whether `dotnet build` succeeded or failed.
+4. **Branch** — the branch used for the task.
+5. **Commit** — commit message and hash, if created.
+6. **Pull Request** — PR link, if created.
+7. **Documentation** — whether documentation needs updating and, if so, the relevant file paths and reasons.
+
+When the build succeeds, the report should use a short checklist format:
+
+- [x] Implementation completed.
+- [x] Build succeeded.
+- [x] Commit created.
+- [x] Pull Request created.
+
+Only mark items that were actually completed.
+
+If the task could not be completed, clearly state what remains unfinished and why.
+
+## 10. Priority of Instructions
+
+When instructions conflict, follow this order:
+
+1. Explicit user instructions for the current task.
+2. Global rules in this `AGENTS.md`.
+3. Relevant project-specific documentation.
+4. Relevant Skill instructions.
+5. Existing code conventions.
+
+If a conflict cannot be resolved safely, ask the user before making a decision.

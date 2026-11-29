@@ -14,8 +14,8 @@ public sealed class RatingValue : ValueObjectBase
         UnitId = unitId;
     }
 
-    public int Value { get; private set; }
-    public Guid UnitId { get; private set; }
+    public int Value { get; }
+    public Guid UnitId { get; }
 
     public static RatingValue Create(int value, Guid unitId)
     {

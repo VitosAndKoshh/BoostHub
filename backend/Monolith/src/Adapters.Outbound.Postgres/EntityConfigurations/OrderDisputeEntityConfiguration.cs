@@ -71,10 +71,5 @@ public sealed class OrderDisputeEntityConfiguration
         builder.HasIndex(x => x.OrderId);
 
         builder.HasIndex(x => x.Status);
-
-        // Only one pending dispute per order.
-        builder.HasIndex(x => x.OrderId)
-            .IsUnique()
-            .HasFilter("\"status\" = 'Pending'");
     }
 }

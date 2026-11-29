@@ -18,8 +18,8 @@ public sealed class RatingRange : ValueObjectBase
         End = end;
     }
 
-    public RatingValue Start { get; private set; }
-    public RatingValue End { get; private set; }
+    public RatingValue Start { get; }
+    public RatingValue End { get; }
 
     public static RatingRange Create(RatingValue start, RatingValue end)
     {

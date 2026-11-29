@@ -13,7 +13,7 @@ public sealed class MaxCompletionDuration : ValueObjectBase
         Value = value;
     }
 
-    public TimeSpan Value { get; private set; }
+    public TimeSpan Value { get; }
 
     public static MaxCompletionDuration Create(TimeSpan value)
     {

@@ -13,7 +13,7 @@ public sealed class Price : ValueObjectBase
         Amount = amount;
     }
 
-    public decimal Amount { get; private set; }
+    public decimal Amount { get; }
 
     public static Price Create(decimal amount)
     {

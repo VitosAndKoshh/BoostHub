@@ -1,6 +1,5 @@
 using System.Security.Claims;
-using Core.Abstractions.Security;
-using Core.Application;
+using Core.Application.Constants.Security;
 using Core.Application.Ports.Security;
 using Microsoft.AspNetCore.Http;
 
@@ -30,11 +29,6 @@ internal sealed class HttpUserContext : IUserContext
                 ? userId
                 : null;
         }
-    }
-
-    public Guid RequiredUserId()
-    {
-        throw new NotImplementedException();
     }
 
     public Guid GetRequiredUserId()

@@ -487,9 +487,7 @@ namespace Migrations.Migrations
 
                     b.HasIndex("InitiatedByAccountId");
 
-                    b.HasIndex("OrderId")
-                        .IsUnique()
-                        .HasFilter("\"status\" = 'Pending'");
+                    b.HasIndex("OrderId");
 
                     b.HasIndex("ResolvedByAccountId");
 

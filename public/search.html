@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пошук послуг бустингу — CyberBoost</title>
+  <meta name="description" content="Пошук послуг з бустингу рейтингів, калібрування та супроводу в CS2, Dota 2, Valorant, LoL та інших іграх.">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="/css/style.css">
+  
+  <!-- Socket.IO Client -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar" id="main-navbar">
+    <div class="nav-container">
+      <div class="nav-brand-group">
+        <a href="/" class="brand-logo">
+          <span class="brand-icon">⚡</span>
+          <span>CYBER<span class="brand-highlight">BOOST</span></span>
+        </a>
+      </div>
+
+      <nav class="nav-links">
+        <a class="nav-link" href="/#calculator">🚀 Бустинг</a>
+        <a class="nav-link" href="/#guarantees">Гарантії</a>
+        <a class="nav-link" href="/#reviews">Відгуки</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="nav-online-pill" title="Гравців онлайн">
+          <span class="online-indicator-dot"></span>
+          <span class="online-number">1 566</span>
+          <span class="online-label">ONLINE</span>
+        </div>
+
+        <div class="lang-toggle">
+          <button class="lang-btn active" data-lang="ua">UA</button>
+          <button class="lang-btn" data-lang="ru">RU</button>
+        </div>
+
+        <a href="/" class="btn btn-outline-cyan btn-sm">⬅ На головну</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Search Page Main Container -->
+  <main class="search-page-container">
+    <div class="search-page-header">
+      <div class="search-page-title-row">
+        <h1 class="search-page-title">
+          <span>🔍</span>
+          <span>Пошук послуг та дисциплін</span>
+        </h1>
+        <a href="/" class="btn-back-home">⬅ Повернутися на головну</a>
+      </div>
+
+      <!-- Search Input Bar -->
+      <div class="search-page-bar">
+        <span class="search-glass-icon">🔍</span>
+        <input
+          type="text"
+          id="search-page-query-input"
+          class="search-page-input"
+          placeholder="Введіть назву гри, режим або ранг (напр: CS2, Faceit, Premier, MMR, Valorant)..."
+          autocomplete="off"
+        />
+        <button type="button" class="hero-search-submit-btn" id="btn-do-search">
+          <span>Знайти</span>
+          <span class="btn-arrow">➔</span>
+        </button>
+      </div>
+
+      <!-- Filter Chips by Game -->
+      <div class="search-page-filters" id="search-game-filters">
+        <button class="search-filter-chip active" data-game="all">Усі дисципліни</button>
+        <button class="search-filter-chip" data-game="cs2_faceit">💣 CS2 Faceit & Premier</button>
+        <button class="search-filter-chip" data-game="dota2">🛡️ Dota 2</button>
+        <button class="search-filter-chip" data-game="valorant">🎯 Valorant</button>
+        <button class="search-filter-chip" data-game="lol">⚔️ League of Legends</button>
+        <button class="search-filter-chip" data-game="apex">🔥 Apex Legends</button>
+        <button class="search-filter-chip" data-game="gta5">🚗 GTA V</button>
+        <button class="search-filter-chip" data-game="wow">🏰 World of Warcraft</button>
+      </div>
+
+      <!-- Stats Line -->
+      <div class="search-stats-line">
+        <div id="search-results-count">Завантаження результатів...</div>
+        <div id="search-page-indicator">Сторінка 1</div>
+      </div>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="search-results-grid" id="search-results-grid">
+      <!-- Populated by search-page.js -->
+    </div>
+
+    <!-- Pagination Navigation (На іншу сторінку: 1, 2, 3...) -->
+    <div class="search-pagination-bar" id="search-pagination-bar">
+      <!-- Populated by search-page.js -->
+    </div>
+  </main>
+
+  <!-- Script for Search Page Logic -->
+  <script src="/js/search-page.js"></script>
+</body>
+</html>

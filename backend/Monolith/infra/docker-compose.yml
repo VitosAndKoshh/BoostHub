@@ -1,6 +1,6 @@
 services:
   postgres_db:
-    container_name: boost-hub-postgres
+    container_name: postgres-db
     image: postgres:17
     environment:
       POSTGRES_USER: ${DB_USER}
@@ -14,7 +14,7 @@ services:
       - .env
 
   backend:
-    container_name: boost-hub-backend
+    container_name: backend
     build:
       context: ..
       dockerfile: docker/Dockerfile.api

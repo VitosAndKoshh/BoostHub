@@ -911,28 +911,19 @@
         <div id="auth-error-msg" class="auth-error-alert" style="display: none;"></div>
 
         <form onsubmit="handleAuthFormSubmit(event)">
-          <!-- Role selector for registration -->
-          <div id="auth-role-select-group" class="mb-3" style="display: none;">
-            <label class="form-label text-xs">Оберіть вашу роль на платформі:</label>
-            <div class="d-flex gap-2">
-              <button type="button" id="auth-role-client-btn" class="btn btn-outline-cyan btn-sm flex-grow-1 active" onclick="selectAuthRole('client')">
-                👤 Я Клієнт<br/><span class="text-xs text-muted" style="font-size: 0.72rem;">Замовляти буст</span>
-              </button>
-              <button type="button" id="auth-role-booster-btn" class="btn btn-outline btn-sm flex-grow-1" onclick="selectAuthRole('booster')">
-                ⚡ Я Бустер<br/><span class="text-xs text-muted" style="font-size: 0.72rem;">Приймати замовлення</span>
-              </button>
-            </div>
-            <input type="hidden" id="auth-selected-role" value="client" />
-          </div>
-
           <div class="mb-3">
-            <label class="form-label">Email адреса:</label>
+            <label class="form-label" for="auth-email">Email адреса:</label>
             <input type="email" id="auth-email" class="form-control" placeholder="name@example.com" required autocomplete="email" />
           </div>
 
           <div class="mb-3">
-            <label class="form-label">Пароль:</label>
-            <input type="password" id="auth-password" class="form-control" placeholder="••••••••" required autocomplete="current-password" />
+            <label class="form-label" for="auth-password">Пароль:</label>
+            <input type="password" id="auth-password" class="form-control" placeholder="Мінімум 6 символів" required minlength="6" maxlength="255" autocomplete="current-password" />
+          </div>
+
+          <div id="auth-confirm-password-group" class="mb-3" style="display: none;">
+            <label class="form-label" for="auth-password-confirm">Підтвердіть пароль:</label>
+            <input type="password" id="auth-password-confirm" class="form-control" placeholder="Повторіть пароль" minlength="6" maxlength="255" autocomplete="new-password" />
           </div>
 
           <button type="submit" id="auth-submit-btn" class="btn btn-primary w-100 mb-3" style="width: 100%;">
@@ -944,7 +935,7 @@
           </div>
         </form>
 
-        <div class="mt-3 pt-3 border-top text-center" style="border-color: rgba(255,255,255,0.08) !important;">
+        <div id="auth-quick-login-box" class="mt-3 pt-3 border-top text-center" style="border-color: rgba(255,255,255,0.08) !important;">
           <div class="text-xs text-muted mb-2">Швидкий тестовий вхід (в 1 клік):</div>
           <div class="d-flex justify-content-center gap-2 flex-wrap">
             <button type="button" class="btn btn-outline-cyan btn-xs" onclick="quickFillAuth('client@boost.gg', 'client123')">👤 Клієнт</button>

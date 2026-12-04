@@ -63,26 +63,64 @@ function getStatusDisplay(role, status) {
 }
 
 // Auth State Setup
-async function initAuthState() {
-  if (authToken) {
-    try {
-      const res = await fetch('/api/auth/me', {
-        headers: { 'Authorization': `Bearer ${authToken}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        currentUser = data.user;
-      } else {
-        // Token expired or invalid
-        authToken = null;
-        currentUser = null;
-        localStorage.removeItem('cyberboost_token');
-      }
-    } catch (e) {
-      console.warn('Auth check error:', e);
+const AUTH_TOKEN_KEY = 'cyberboost_token';
+const AUTH_EMAIL_KEY = 'cyberboost_user_email';
+
+function buildSessionUser(emailFallback = null) {
+  const email = emailFallback || localStorage.getItem(AUTH_EMAIL_KEY) || '';
+  const name = email ? email.split('@')[0] : 'Користувач';
+
+  return {
+    email,
+    name,
+    role: 'client',
+    status: 'online',
+    games: []
+  };
+}
+
+function clearAuthSession() {
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_EMAIL_KEY);
+}
+
+function extractApiErrorMessage(data, fallbackMessage) {
+  const codeMessages = {
+    'user.already-exists': 'Користувач із таким email вже зареєстрований.',
+    'user.invalid-email': 'Введіть коректну email адресу.',
+    'user.invalid-password': 'Пароль має містити від 6 до 255 символів.',
+    'user.invalid-password-validation': 'Невірний email або пароль.',
+    'user.not-found': 'Користувача з таким email не знайдено.',
+    'user.invalid-role': 'Не вдалося визначити роль користувача.',
+    'user.role-not-found': 'Роль користувача не знайдено.'
+  };
+
+  const errorsList = data?.errors || data?.Errors;
+  if (Array.isArray(errorsList) && errorsList.length > 0) {
+    const mapped = errorsList
+      .map((err) => {
+        const code = err?.code || err?.Code;
+        const msg = err?.message || err?.Message;
+        return (code && codeMessages[code]) || msg;
+      })
+      .filter(Boolean);
+    if (mapped.length > 0) {
+      return [...new Set(mapped)].join(' ');
     }
   }
 
+  const topCode = data?.code || data?.Code;
+  if (topCode && codeMessages[topCode]) {
+    return codeMessages[topCode];
+  }
+
+  return data?.message || data?.Message || data?.error || fallbackMessage;
+}
+
+async function initAuthState() {
+  currentUser = authToken ? buildSessionUser() : null;
   updateUserAuthUI();
 }
 
@@ -178,9 +216,7 @@ function updateUserAuthUI() {
 }
 
 function logoutUser() {
-  authToken = null;
-  currentUser = null;
-  localStorage.removeItem('cyberboost_token');
+  clearAuthSession();
   updateUserAuthUI();
   notify.show({
     title: 'Вихід виконано',
@@ -573,25 +609,6 @@ async function initReviews() {
 
 let currentAuthMode = 'login';
 
-function selectAuthRole(role) {
-  const roleInput = document.getElementById('auth-role-value');
-  const clientCard = document.getElementById('role-select-client');
-  const boosterCard = document.getElementById('role-select-booster');
-  const boosterFields = document.getElementById('auth-booster-fields');
-
-  if (roleInput) roleInput.value = role;
-
-  if (role === 'booster') {
-    if (clientCard) clientCard.classList.remove('active');
-    if (boosterCard) boosterCard.classList.add('active');
-    if (boosterFields) boosterFields.style.display = 'block';
-  } else {
-    if (clientCard) clientCard.classList.add('active');
-    if (boosterCard) boosterCard.classList.remove('active');
-    if (boosterFields) boosterFields.style.display = 'none';
-  }
-}
-
 function openAuthModal(mode = 'login') {
   currentAuthMode = mode;
   const modal = document.getElementById('auth-modal');
@@ -599,6 +616,9 @@ function openAuthModal(mode = 'login') {
   const submitBtn = document.getElementById('auth-submit-btn');
   const switchText = document.getElementById('auth-switch-text');
   const errorBox = document.getElementById('auth-error-msg');
+  const confirmGroup = document.getElementById('auth-confirm-password-group');
+  const confirmInput = document.getElementById('auth-password-confirm');
+  const quickLoginBox = document.getElementById('auth-quick-login-box');
 
   if (errorBox) {
     errorBox.style.display = 'none';
@@ -609,14 +629,22 @@ function openAuthModal(mode = 'login') {
   const emailInput = document.getElementById('auth-email');
   if (emailInput) emailInput.value = '';
   const pwdInput = document.getElementById('auth-password');
-  if (pwdInput) pwdInput.value = '';
+  if (pwdInput) {
+    pwdInput.value = '';
+    pwdInput.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
+  }
+  if (confirmInput) {
+    confirmInput.value = '';
+    confirmInput.required = mode === 'register';
+  }
+  if (confirmGroup) {
+    confirmGroup.style.display = mode === 'register' ? 'block' : 'none';
+  }
+  if (quickLoginBox) {
+    quickLoginBox.style.display = mode === 'login' ? 'block' : 'none';
+  }
 
   if (modal) modal.classList.add('open');
-
-  const roleGroup = document.getElementById('auth-role-select-group');
-  if (roleGroup) {
-    roleGroup.style.display = mode === 'register' ? 'block' : 'none';
-  }
 
   if (mode === 'login') {
     if (title) title.textContent = 'Вхід в акаунт CyberBoost';
@@ -636,6 +664,13 @@ function closeAuthModal() {
   if (errorBox) errorBox.style.display = 'none';
 }
 
+function showAuthError(errorBox, message) {
+  if (errorBox) {
+    errorBox.textContent = message;
+    errorBox.style.display = 'block';
+  }
+}
+
 async function handleAuthFormSubmit(event) {
   if (event) event.preventDefault();
   const errorBox = document.getElementById('auth-error-msg');
@@ -643,26 +678,25 @@ async function handleAuthFormSubmit(event) {
 
   const email = document.getElementById('auth-email')?.value?.trim();
   const password = document.getElementById('auth-password')?.value;
+  const confirmPassword = document.getElementById('auth-password-confirm')?.value;
 
   if (!email || !password) {
-    if (errorBox) {
-      errorBox.textContent = 'Будь ласка, введіть email та пароль';
-      errorBox.style.display = 'block';
-    }
+    showAuthError(errorBox, 'Будь ласка, введіть email та пароль');
     return;
   }
 
-  if (password.length < 6) {
-    if (errorBox) {
-      errorBox.textContent = 'Пароль має містити щонайменше 6 символів';
-      errorBox.style.display = 'block';
-    }
+  if (password.length < 6 || password.length > 255) {
+    showAuthError(errorBox, 'Пароль має містити від 6 до 255 символів');
     return;
   }
 
-  const endpoint = currentAuthMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-  const selectedRole = document.getElementById('auth-selected-role')?.value || 'client';
-  const payload = currentAuthMode === 'login' ? { email, password } : { email, password, role: selectedRole };
+  if (currentAuthMode === 'register' && password !== confirmPassword) {
+    showAuthError(errorBox, 'Паролі не співпадають');
+    return;
+  }
+
+  const endpoint = currentAuthMode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
+  const payload = { email, password };
 
   const submitBtn = document.getElementById('auth-submit-btn');
   const originalBtnText = submitBtn ? submitBtn.textContent : '';
@@ -678,11 +712,20 @@ async function handleAuthFormSubmit(event) {
       body: JSON.stringify(payload)
     });
 
-    const data = await res.json();
-    if (res.ok && data.token) {
-      authToken = data.token;
-      currentUser = data.user;
-      localStorage.setItem('cyberboost_token', authToken);
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+
+    const token = data?.accessToken || data?.AccessToken || data?.token;
+
+    if (res.ok && token) {
+      authToken = token;
+      currentUser = buildSessionUser(email);
+      localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+      localStorage.setItem(AUTH_EMAIL_KEY, email);
       updateUserAuthUI();
       closeAuthModal();
 
@@ -695,10 +738,6 @@ async function handleAuthFormSubmit(event) {
           type: 'success',
           sound: 'success'
         });
-        const calc = document.getElementById('calculator');
-        if (calc) {
-          calc.scrollIntoView({ behavior: 'smooth' });
-        }
       } else {
         const roleDisplay = getRoleDisplay(currentUser.role);
         notify.show({
@@ -707,25 +746,25 @@ async function handleAuthFormSubmit(event) {
           type: 'success',
           sound: 'success'
         });
-        const calc = document.getElementById('calculator');
-        if (calc) {
-          calc.scrollIntoView({ behavior: 'smooth' });
-        }
+      }
+
+      const calc = document.getElementById('calculator');
+      if (calc) {
+        calc.scrollIntoView({ behavior: 'smooth' });
       }
     } else {
-      const errMsg = data.error || 'Помилка авторизації. Перевірте введені дані.';
-      if (errorBox) {
-        errorBox.textContent = errMsg;
-        errorBox.style.display = 'block';
-      }
+      const errMsg = extractApiErrorMessage(
+        data,
+        currentAuthMode === 'register'
+          ? 'Помилка реєстрації. Перевірте введені дані.'
+          : 'Помилка авторизації. Перевірте введені дані.'
+      );
+      showAuthError(errorBox, errMsg);
       notify.show({ title: 'Помилка', message: errMsg, type: 'warning' });
     }
   } catch (err) {
     console.error('Auth submit error:', err);
-    if (errorBox) {
-      errorBox.textContent = 'Сервер недоступний або сталася помилка з’єднання';
-      errorBox.style.display = 'block';
-    }
+    showAuthError(errorBox, 'Сервер недоступний або сталася помилка з’єднання');
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -2571,25 +2610,6 @@ document.addEventListener('click', (e) => {
 
 
 
-function selectAuthRole(role) {
-  const hiddenInput = document.getElementById('auth-selected-role');
-  if (hiddenInput) hiddenInput.value = role;
-
-  const clientBtn = document.getElementById('auth-role-client-btn');
-  const boosterBtn = document.getElementById('auth-role-booster-btn');
-
-  if (clientBtn) {
-    clientBtn.classList.toggle('active', role === 'client');
-    clientBtn.classList.toggle('btn-outline-cyan', role === 'client');
-    clientBtn.classList.toggle('btn-outline', role !== 'client');
-  }
-  if (boosterBtn) {
-    boosterBtn.classList.toggle('active', role === 'booster');
-    boosterBtn.classList.toggle('btn-outline-cyan', role === 'booster');
-    boosterBtn.classList.toggle('btn-outline', role !== 'booster');
-  }
-}
-
 function quickFillAuth(email, password) {
   const emailInput = document.getElementById('auth-email');
   const pwdInput = document.getElementById('auth-password');
@@ -2627,7 +2647,6 @@ async function quickVerifyBoosterSelf() {
   }
 }
 
-window.selectAuthRole = selectAuthRole;
 window.quickFillAuth = quickFillAuth;
 window.quickVerifyBoosterSelf = quickVerifyBoosterSelf;
 

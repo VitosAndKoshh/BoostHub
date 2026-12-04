@@ -1,0 +1,18 @@
+services:
+  backend:
+    container_name: backend
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8001:8081"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8081
+    env_file:
+      - ../.env
+
+networks:
+  default:
+    name: boost-hub
+    driver: bridge

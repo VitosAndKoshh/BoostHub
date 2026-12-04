@@ -3,10 +3,6 @@ services:
     ports:
       - "5433:5432"
 
-  backend:
-    ports:
-      - "8001:8081"
-
   pgadmin:
     ports:
       - "5050:80"

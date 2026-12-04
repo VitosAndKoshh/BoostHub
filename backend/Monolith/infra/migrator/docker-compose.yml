@@ -1,0 +1,18 @@
+
+services:
+  migrator:
+    container_name: migrator
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.migrator
+    env_file:
+      - ../.env
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'exec ./efbundle --connection "$$DB_CONNECTION"'
+    restart: "no"
+
+networks:
+  default:
+    name: boost-hub
+    driver: bridge

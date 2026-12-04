@@ -12,21 +12,12 @@ services:
       - boost_hub_postgres_db_data:/var/lib/postgresql/data
     env_file:
       - .env
-
-  backend:
-    container_name: backend
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.api
-    ports:
-      - "8001:8081"
-    depends_on:
-      - postgres_db
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_URLS: http://+:8081
-    env_file:
-      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 volumes:
   boost_hub_postgres_db_data:

@@ -4,10 +4,10 @@
 
 BoostHub is a project consisting of four main parts:
 
-- **Backend** — a .NET 10 modular monolith.
+- **Backend** — a .NET 10 modular monolith, and database migrator.
 - **Frontend** — a web application built with React.
 - **Mobile** — a mobile application planned to be built with React Native.
-- **Infrastructure** — Docker-based infrastructure and Nginx reverse proxy.
+- **Infrastructure** — Docker-based infrastructure, Nginx reverse proxy, Postgres database.
 
 Each part has its own responsibilities and is organized separately within the repository.
 

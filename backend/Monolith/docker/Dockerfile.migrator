@@ -32,3 +32,13 @@ RUN dotnet ef migrations bundle \
     --self-contained \
     --target-runtime linux-x64 \
     --output /out/efbundle
+
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS migrator
+
+WORKDIR /app
+
+COPY --from=build /out/efbundle ./efbundle
+
+RUN chmod +x ./efbundle
+
+ENTRYPOINT ["./efbundle"]

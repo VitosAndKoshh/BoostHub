@@ -9,7 +9,7 @@ services:
       - ../.env
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - 'exec ./efbundle --connection "$$DB_CONNECTION"'
+      - 'exec ./efbundle --connection "$$ConnectionStrings__Postgres"'
     restart: "no"
 
 networks:

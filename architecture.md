@@ -26,7 +26,8 @@ BoostHub/
 │
 ├── frontend/
 │   ├── docker/
-│   └── infra/
+│   ├── infra/
+│   └── app/
 │
 ├── mobile/
 │

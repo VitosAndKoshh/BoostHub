@@ -1,6 +1,6 @@
 services:
   pgadmin:
-    container_name: boost-hub-pgadmin
+    container_name: pgadmin
     image: dpage/pgadmin4:7.7
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}

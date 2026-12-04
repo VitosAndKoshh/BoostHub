@@ -66,55 +66,15 @@ function getStatusDisplay(role, status) {
 const AUTH_TOKEN_KEY = 'cyberboost_token';
 const AUTH_EMAIL_KEY = 'cyberboost_user_email';
 
-function parseJwtPayload(token) {
-  if (!token || typeof token !== 'string') return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-
-  try {
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    const json = new TextDecoder().decode(bytes);
-    return JSON.parse(json);
-  } catch (e) {
-    console.warn('Failed to parse JWT payload:', e);
-    return null;
-  }
-}
-
-function mapJwtRolesToUiRole(rawRoles) {
-  const rolesList = Array.isArray(rawRoles)
-    ? rawRoles
-    : (rawRoles ? [rawRoles] : []);
-  const normalized = rolesList.map((r) => String(r).toLowerCase());
-
-  if (normalized.includes('admin')) return 'admin';
-  if (normalized.includes('booster')) return 'booster';
-  return 'client';
-}
-
-function buildUserFromToken(token, emailFallback = null) {
-  const payload = parseJwtPayload(token);
-  if (!payload) return null;
-
-  if (payload.exp && payload.exp * 1000 <= Date.now()) {
-    return null;
-  }
-
-  const userId = payload.Subject || payload.sub || '';
-  const role = mapJwtRolesToUiRole(payload.Role ?? payload.role);
+function buildSessionUser(emailFallback = null) {
   const email = emailFallback || localStorage.getItem(AUTH_EMAIL_KEY) || '';
   const name = email ? email.split('@')[0] : 'Користувач';
 
   return {
-    id: userId,
     email,
     name,
-    role,
-    status: role === 'booster' ? 'ready' : 'online',
+    role: 'client',
+    status: 'online',
     games: []
   };
 }
@@ -160,13 +120,7 @@ function extractApiErrorMessage(data, fallbackMessage) {
 }
 
 async function initAuthState() {
-  if (authToken) {
-    currentUser = buildUserFromToken(authToken);
-    if (!currentUser) {
-      clearAuthSession();
-    }
-  }
-
+  currentUser = authToken ? buildSessionUser() : null;
   updateUserAuthUI();
 }
 
@@ -768,14 +722,8 @@ async function handleAuthFormSubmit(event) {
     const token = data?.accessToken || data?.AccessToken || data?.token;
 
     if (res.ok && token) {
-      const userFromToken = buildUserFromToken(token, email);
-      if (!userFromToken) {
-        showAuthError(errorBox, 'Отримано некоректний токен авторизації');
-        return;
-      }
-
       authToken = token;
-      currentUser = userFromToken;
+      currentUser = buildSessionUser(email);
       localStorage.setItem(AUTH_TOKEN_KEY, authToken);
       localStorage.setItem(AUTH_EMAIL_KEY, email);
       updateUserAuthUI();

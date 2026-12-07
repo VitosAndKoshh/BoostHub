@@ -16,21 +16,20 @@ public sealed class Endpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost("api/v1/booster", async (
-            IMapper mapper,
             [FromServices] IMessageBus bus,
             [FromBody] Request request,
             CancellationToken cancellationToken) =>
         {
             var command = Mapping.ToCommand(request);
-            var result = await bus.InvokeAsync<ResultBase<Result>>(command, cancellationToken);
-            return result.ToResponse<Result, Response>(mapper);
+            var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
+            return result.ToResponse();
         })
         .RequireAuthorization()
         .WithTags("Booster")
         .WithName("CreateBooster")
         .WithSummary("Create a booster profile")
         .WithDescription("Creates a booster profile and its initial pending application for the authenticated user.")
-        .Produces<Response>()
+        .Produces(StatusCodes.Status200OK)
         .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
         .Produces<ErrorResponse>(StatusCodes.Status404NotFound)
         .Produces<ErrorResponse>(StatusCodes.Status409Conflict)

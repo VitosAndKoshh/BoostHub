@@ -1160,6 +1160,7 @@ function updateBecomeBoosterButtonUI() {
 
 function openBecomeBoosterModal() {
   if (!authToken || !currentUser) {
+    closeUserProfileModal();
     openAuthModal('login');
     return;
   }
@@ -1183,7 +1184,11 @@ function openBecomeBoosterModal() {
     discordInput.value = currentUser.discord || '';
   }
 
-  if (modal) modal.classList.add('open');
+  if (modal) {
+    modal.classList.add('open');
+    const targetInput = (nicknameInput && !nicknameInput.value.trim()) ? nicknameInput : discordInput;
+    if (targetInput) setTimeout(() => targetInput.focus(), 50);
+  }
 }
 
 function closeBecomeBoosterModal() {

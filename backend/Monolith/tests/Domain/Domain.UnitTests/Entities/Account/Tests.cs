@@ -3,7 +3,7 @@ using Core.Domain.Enums;
 
 namespace Domain.UnitTests.Entities.Account;
 
-public class AccountCreationTests
+public class Tests
 {
     [Fact]
     public void Create_ShouldInitializeAccountWithActiveStatusAndCurrentTimestamps()

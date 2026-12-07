@@ -1,15 +1,14 @@
 using Core.Domain.Errors.Account;
 using Core.Domain.Exceptions;
-using Core.Domain.ValueObjects;
 
-namespace Domain.UnitTests.ValueObjects;
+namespace Domain.UnitTests.ValueObjects.Nickname;
 
-public class NicknameTests
+public class Tests
 {
     [Fact]
     public void Create_ShouldInitializeNicknameWithNicknameValue()
     {
-        var nickname = Nickname.Create("nickname");
+        var nickname = Core.Domain.ValueObjects.Nickname.Create("nickname");
 
         Assert.Equal("nickname", nickname.Value);
     }
@@ -18,7 +17,7 @@ public class NicknameTests
     public void Create_ShouldThrowDomainException_WhenNicknameIsEmpty()
     {
         var exception = Assert.Throws<DomainException>(
-            () => Nickname.Create(""));
+            () => Core.Domain.ValueObjects.Nickname.Create(""));
 
         Assert.Equal(AccountErrors.InvalidNickname, exception.Error);
     }

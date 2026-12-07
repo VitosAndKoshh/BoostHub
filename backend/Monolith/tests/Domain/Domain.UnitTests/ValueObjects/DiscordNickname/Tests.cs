@@ -1,15 +1,14 @@
 using Core.Domain.Errors.Booster;
 using Core.Domain.Exceptions;
-using Core.Domain.ValueObjects;
 
-namespace Domain.UnitTests.ValueObjects;
+namespace Domain.UnitTests.ValueObjects.DiscordNickname;
 
-public class DiscordNicknameTests
+public class Tests
 {
     [Fact]
     public void Create_ShouldInitializeDiscordNicknameWithDiscordNicknameValue()
     {
-        var nickname = DiscordNickname.Create("nickname");
+        var nickname = Core.Domain.ValueObjects.DiscordNickname.Create("nickname");
 
         Assert.Equal("nickname", nickname.Nickname);
     }
@@ -18,7 +17,7 @@ public class DiscordNicknameTests
     public void Create_ShouldThrowDomainException_WhenDiscordNicknameIsEmpty()
     {
         var exception = Assert.Throws<DomainException>(
-            () => DiscordNickname.Create(""));
+            () => Core.Domain.ValueObjects.DiscordNickname.Create(""));
 
         Assert.Equal(BoosterErrors.InvalidDiscordNickname, exception.Error);
     }

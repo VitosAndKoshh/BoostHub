@@ -43,7 +43,7 @@ public sealed class Handler
         _logger = logger;
     }
 
-    public async Task<ResultBase<Result>> Handle(
+    public async Task<ResultBase> Handle(
         Command command,
         CancellationToken cancellationToken)
     {
@@ -118,9 +118,6 @@ public sealed class Handler
             booster.Id,
             application.Id);
 
-        return new Result(
-            booster.Id,
-            application.Id,
-            application.Status);
+        return ResultBase.Success();
     }
 }

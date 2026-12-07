@@ -7,12 +7,21 @@
     <ItemGroup>
         <PackageReference Include="coverlet.collector" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio" />
     </ItemGroup>
 
     <ItemGroup>
         <Using Include="Xunit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\src\Adapters.Outbound.Postgres\Adapters.Outbound.Postgres.csproj" />
+      <ProjectReference Include="..\..\..\src\Core.Features\Core.Features.csproj" />
+      <ProjectReference Include="..\..\..\src\Migrations\Migrations.csproj" />
+      <ProjectReference Include="..\..\Shared\Testing.Infrastructure\Testing.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>

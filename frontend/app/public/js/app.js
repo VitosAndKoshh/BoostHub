@@ -65,6 +65,7 @@ function getStatusDisplay(role, status) {
 // Auth State Setup
 const AUTH_TOKEN_KEY = 'cyberboost_token';
 const AUTH_EMAIL_KEY = 'cyberboost_user_email';
+const BOOSTER_APPLIED_KEY = 'cyberboost_booster_applied';
 
 function buildSessionUser(emailFallback = null) {
   const email = emailFallback || localStorage.getItem(AUTH_EMAIL_KEY) || '';
@@ -84,6 +85,7 @@ function clearAuthSession() {
   currentUser = null;
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(AUTH_EMAIL_KEY);
+  localStorage.removeItem(BOOSTER_APPLIED_KEY);
 }
 
 function extractApiErrorMessage(data, fallbackMessage) {
@@ -94,7 +96,12 @@ function extractApiErrorMessage(data, fallbackMessage) {
     'user.invalid-password-validation': 'Невірний email або пароль.',
     'user.not-found': 'Користувача з таким email не знайдено.',
     'user.invalid-role': 'Не вдалося визначити роль користувача.',
-    'user.role-not-found': 'Роль користувача не знайдено.'
+    'user.role-not-found': 'Роль користувача не знайдено.',
+    'booster.already-exists': 'Заявку або профіль бустера вже створено для цього акаунту.',
+    'booster.invalid-discord-nickname': 'Вкажіть коректний Discord нікнейм.',
+    'account.invalid-nickname': 'Вкажіть коректний нікнейм бустера.',
+    'account.not-found': 'Акаунт користувача не знайдено.',
+    'account.not-active': 'Акаунт неактивний.'
   };
 
   const errorsList = data?.errors || data?.Errors;
@@ -1119,10 +1126,175 @@ async function openUserProfileModal(defaultTab = 'settings') {
     loadBoosterData();
   }
 
+  updateBecomeBoosterButtonUI();
+
   // Switch to requested tab (default is 'settings')
   switchClientTab(defaultTab);
   } catch (err) {
     console.error('Error populating profile modal:', err);
+  }
+}
+
+function updateBecomeBoosterButtonUI() {
+  const btn = document.getElementById('btn-become-booster');
+  if (!btn) return;
+
+  if (!currentUser || currentUser.role === 'booster' || currentUser.role === 'admin') {
+    btn.style.display = 'none';
+    return;
+  }
+
+  btn.style.display = 'inline-flex';
+  const alreadyApplied =
+    localStorage.getItem(BOOSTER_APPLIED_KEY) === 'true' ||
+    currentUser.boosterVerification === 'Pending';
+
+  if (alreadyApplied) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Заявку подано';
+  } else {
+    btn.disabled = false;
+    btn.textContent = '⚡ Стати бустером';
+  }
+}
+
+function openBecomeBoosterModal() {
+  if (!authToken || !currentUser) {
+    openAuthModal('login');
+    return;
+  }
+
+  const modal = document.getElementById('become-booster-modal');
+  const errorBox = document.getElementById('become-booster-error');
+  const nicknameInput = document.getElementById('become-booster-nickname');
+  const discordInput = document.getElementById('become-booster-discord');
+
+  if (errorBox) {
+    errorBox.style.display = 'none';
+    errorBox.textContent = '';
+  }
+
+  if (nicknameInput) {
+    const profileName = document.getElementById('profile-name-input')?.value?.trim();
+    nicknameInput.value = profileName || currentUser.name || '';
+  }
+
+  if (discordInput) {
+    discordInput.value = currentUser.discord || '';
+  }
+
+  if (modal) modal.classList.add('open');
+}
+
+function closeBecomeBoosterModal() {
+  const modal = document.getElementById('become-booster-modal');
+  if (modal) modal.classList.remove('open');
+  const errorBox = document.getElementById('become-booster-error');
+  if (errorBox) errorBox.style.display = 'none';
+}
+
+async function submitBecomeBoosterForm(event) {
+  if (event) event.preventDefault();
+  if (!authToken) {
+    openAuthModal('login');
+    return;
+  }
+
+  const errorBox = document.getElementById('become-booster-error');
+  if (errorBox) errorBox.style.display = 'none';
+
+  const nickname = document.getElementById('become-booster-nickname')?.value?.trim();
+  const discordNickname = document.getElementById('become-booster-discord')?.value?.trim();
+
+  if (!nickname) {
+    showAuthError(errorBox, 'Будь ласка, вкажіть нікнейм бустера');
+    return;
+  }
+
+  if (!discordNickname) {
+    showAuthError(errorBox, 'Будь ласка, вкажіть Discord нікнейм');
+    return;
+  }
+
+  const submitBtn = document.getElementById('become-booster-submit-btn');
+  const originalText = submitBtn ? submitBtn.textContent : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Надсилання...';
+  }
+
+  try {
+    const res = await fetch('/api/v1/booster', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({ nickname, discordNickname })
+    });
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+
+    if (res.ok) {
+      if (currentUser) {
+        currentUser.name = nickname;
+        currentUser.discord = discordNickname;
+        currentUser.boosterVerification = 'Pending';
+      }
+      localStorage.setItem(BOOSTER_APPLIED_KEY, 'true');
+
+      const displayNameEl = document.getElementById('profile-display-name');
+      if (displayNameEl) displayNameEl.textContent = nickname;
+      const profileNameInput = document.getElementById('profile-name-input');
+      if (profileNameInput) profileNameInput.value = nickname;
+
+      updateBecomeBoosterButtonUI();
+      updateUserAuthUI();
+      closeBecomeBoosterModal();
+
+      if (typeof notify !== 'undefined' && notify.show) {
+        notify.show({
+          title: 'Заявку бустера подано! ⚡',
+          message: 'Профіль бустера створено та відправлено на перевірку адміністратору.',
+          type: 'success',
+          sound: 'success'
+        });
+      }
+    } else {
+      const topCode = data?.code || data?.Code;
+      const errorsList = data?.errors || data?.Errors;
+      const alreadyExists =
+        topCode === 'booster.already-exists' ||
+        (Array.isArray(errorsList) && errorsList.some((e) => (e?.code || e?.Code) === 'booster.already-exists'));
+
+      if (alreadyExists) {
+        localStorage.setItem(BOOSTER_APPLIED_KEY, 'true');
+        updateBecomeBoosterButtonUI();
+      }
+
+      const errMsg =
+        res.status === 401
+          ? 'Сесія авторизації недійсна або завершена. Увійдіть повторно.'
+          : extractApiErrorMessage(data, 'Не вдалося подати заявку бустера.');
+
+      showAuthError(errorBox, errMsg);
+      if (typeof notify !== 'undefined' && notify.show) {
+        notify.show({ title: 'Помилка', message: errMsg, type: 'warning' });
+      }
+    }
+  } catch (err) {
+    console.error('Become booster error:', err);
+    showAuthError(errorBox, 'Сервер недоступний або сталася помилка з’єднання');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
   }
 }
 
@@ -2649,6 +2821,9 @@ async function quickVerifyBoosterSelf() {
 
 window.quickFillAuth = quickFillAuth;
 window.quickVerifyBoosterSelf = quickVerifyBoosterSelf;
+window.openBecomeBoosterModal = openBecomeBoosterModal;
+window.closeBecomeBoosterModal = closeBecomeBoosterModal;
+window.submitBecomeBoosterForm = submitBecomeBoosterForm;
 
 // /* hashchange-profile-handler */
 window.addEventListener('hashchange', () => {

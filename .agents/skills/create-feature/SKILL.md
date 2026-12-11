@@ -1,6 +1,6 @@
 ---
 name: feature-implementation
-description: Implement or extend backend features in BoostHub Core.Features, following the established architecture, feature conventions, application flow, domain behavior, persistence abstractions, Wolverine dispatching, transaction ownership, validation, and error handling. Use when creating a new backend feature or modifying an existing feature's use case.
+description: Implement or extend backend features in BoostHub Core.Features, following the established architecture, feature conventions, application flow, domain behavior, persistence abstractions, Wolverine dispatching, transaction ownership, validation, error handling, and testing practices. Use when creating a new backend feature or modifying an existing feature's use case.
 ---
 
 # Feature Implementation
@@ -13,7 +13,7 @@ The objective is to deliver complete, maintainable, production-minded implementa
 
 A Feature must not be reduced to the smallest implementation that merely makes its primary operation work.
 
-A successful happy path is necessary, but it is not sufficient. Implement the relevant validation, error handling, domain rules, persistence behavior, authorization, and edge cases required by the use case.
+A successful happy path is necessary, but it is not sufficient. Implement the relevant validation, error handling, domain rules, persistence behavior, authorization, testing, and edge cases required by the use case.
 
 The goal is appropriate implementation quality, not maximum code volume or unnecessary abstraction.
 
@@ -28,10 +28,12 @@ Before implementing a Feature:
    - `docs/backend/domain-modeling.md`
    - `docs/backend/application-flow.md`
    - `docs/backend/persistence.md`
+   - `docs/backend/testing.md`
 3. Read this Skill and other directly relevant Skills.
 4. Inspect the existing implementation patterns in the affected Feature and neighboring Features.
 5. Inspect relevant Domain Entities, Value Objects, Application ports, Repository contracts, Query contracts, Validators, Services, and persistence configurations.
-6. Identify the complete execution flow and architectural boundaries involved.
+6. Inspect existing tests related to the affected use case or Domain behavior.
+7. Identify the complete execution flow and architectural boundaries involved.
 
 ### Avoiding Redundant Inspection
 
@@ -65,6 +67,7 @@ Identify:
 - Its transaction boundaries.
 - Its logging requirements.
 - Its interaction with other Features, if applicable.
+- The test scenarios required to verify the behavior.
 
 Do not assume every Feature requires every component.
 
@@ -511,35 +514,287 @@ Rules:
 
 Adding, removing, or updating NuGet packages requires explicit user approval.
 
-## 9. Feature Completeness Review
+## 9. Testing and TDD Workflow
 
-Before considering implementation complete, review the entire use case.
+Feature implementation follows a test-driven workflow.
 
-Use this checklist as a review guide. Apply only items relevant to the Feature.
+Tests must verify the expected behavior of the use case, including relevant failure scenarios. Do not treat a successful happy path as sufficient verification.
 
-- [ ] The Feature belongs in the selected location.
-- [ ] The implementation follows the established Feature structure.
-- [ ] The application flow is complete, not limited to the happy path.
-- [ ] Commands and Queries represent the correct operation type.
-- [ ] Handlers coordinate use cases without invoking other Handlers.
-- [ ] Appropriate input validation exists.
-- [ ] Domain invariants are enforced by the Domain model.
-- [ ] Expected failures use established Result and Domain Error conventions.
-- [ ] Failed operations are propagated correctly.
-- [ ] Meaningful structured logging is present where necessary.
-- [ ] Sensitive information is not logged.
-- [ ] Persistence abstractions are used correctly.
-- [ ] Query filtering, sorting, and pagination are implemented at the database level.
-- [ ] Transaction ownership and persistence saving are correct.
-- [ ] Resource-level authorization is enforced where required.
-- [ ] Cancellation tokens are propagated.
-- [ ] Required dependencies are registered correctly.
-- [ ] HTTP contracts and OpenAPI metadata follow existing conventions, when applicable.
-- [ ] No unnecessary abstractions, duplicated logic, or speculative functionality were introduced.
+The detailed test architecture, project structure, infrastructure, and conventions are defined in `docs/backend/testing.md`. This section describes how to apply those conventions when implementing Features.
 
-Do not mark an applicable requirement as complete merely because the happy path works.
+### 9.1. Available Test Levels
 
-If an item is not applicable, do not add code solely to satisfy the checklist.
+BoostHub currently uses two test levels.
+
+**Domain Unit Tests**
+
+Located in `Domain.UnitTests`.
+
+Use them to verify isolated Domain behavior, such as:
+
+- Entity creation.
+- Value Object creation and validation.
+- Business rules.
+- State transitions.
+- Domain Errors and exceptions.
+
+Domain Unit Tests must not depend on databases, HTTP infrastructure, Dependency Injection containers, or application startup.
+
+**Feature Integration Tests**
+
+Located in `Features.IntegrationTests`.
+
+Use them to verify application use cases through the real application pipeline and PostgreSQL database.
+
+For HTTP Features, the integration test should exercise the actual request flow:
+
+```text
+HTTP Request
+    |
+    v
+Test Server
+    |
+    v
+Endpoint
+    |
+    v
+Wolverine
+    |
+    v
+Handler
+    |
+    v
+PostgreSQL
+    |
+    v
+HTTP Response
+```
+
+Integration tests verify HTTP responses and database state when relevant.
+
+Do not introduce a separate Application Unit Tests project without a concrete need and user approval.
+
+### 9.2. Define Test Scenarios Before Implementation
+
+Before writing the Feature implementation:
+
+1. Identify the expected successful behavior.
+2. Identify validation failures.
+3. Identify relevant Domain invariant violations.
+4. Identify missing or invalid related entities.
+5. Identify duplicate or conflicting operations.
+6. Identify authorization and resource ownership failures.
+7. Identify relevant state transition restrictions.
+8. Identify persistence-related failure scenarios where they can be meaningfully tested.
+
+Only include scenarios relevant to the requested use case.
+
+Do not create tests for hypothetical behavior that has no requirement or established business rule.
+
+### 9.3. Write Tests First
+
+Write the relevant tests before implementing the corresponding behavior.
+
+Follow this sequence:
+
+1. Define the expected behavior and scenarios.
+2. Write the tests.
+3. Run the tests and verify that they fail for the expected reason.
+4. Implement the minimum production code required to satisfy the tests.
+5. Run the targeted tests again.
+6. Extend the tests if implementation reveals additional relevant scenarios.
+7. Run the full test suite and build.
+
+A test that fails because of a compilation error, broken test infrastructure, or incorrect test setup does not demonstrate that the intended behavior is missing.
+
+Resolve test setup and compilation problems before relying on the test result.
+
+Do not write all production code first and add tests afterward merely to confirm that the implementation works.
+
+### 9.4. Choosing the Appropriate Test Level
+
+Choose the test level based on the behavior being verified.
+
+Use Domain Unit Tests when:
+
+- A Domain Entity or Value Object has behavior that must be verified independently.
+- A business invariant is enforced by the Domain model.
+- A state transition or factory method has meaningful behavior.
+
+Use Feature Integration Tests when:
+
+- A use case coordinates multiple application components.
+- A Handler interacts with persistence.
+- An Endpoint exposes the use case through HTTP.
+- Validation, authorization, or error mapping must be verified through the application pipeline.
+- The result must be verified against actual PostgreSQL state.
+
+Do not automatically create Domain Unit Tests for every Handler.
+
+Do not test implementation details that are already covered by a higher-level integration test unless an isolated Domain behavior independently requires verification.
+
+### 9.5. Domain Unit Test Conventions
+
+Follow the existing Domain Unit Tests structure:
+
+```text
+Domain.UnitTests/
+├── Entities/
+│   └── Account/
+│       └── Tests.cs
+└── ValueObjects/
+    ├── Nickname/
+    │   └── Tests.cs
+    └── DiscordNickname/
+        └── Tests.cs
+```
+
+Rules:
+
+- Organize tests by Domain Entity or Value Object.
+- Use `Tests.cs` as the test class name within its corresponding directory.
+- Place multiple `[Fact]` cases in the same class when they cover the same Domain component.
+- Split tests into separate classes only when the class becomes difficult to maintain.
+- Use xUnit assertions.
+- Verify returned values and resulting state.
+- Verify exception types and Domain Error codes when testing invalid Domain operations.
+- Do not use mocks in Domain Unit Tests.
+
+Example of the expected error assertion:
+
+```csharp
+var exception = Assert.Throws<DomainException>(
+    () => Nickname.Create(string.Empty));
+
+Assert.Equal(AccountErrors.InvalidNickname, exception.Error);
+```
+
+Follow the actual exception and error properties exposed by the Domain implementation.
+
+### 9.6. Feature Integration Test Conventions
+
+Organize integration tests by Feature and Use Case:
+
+```text
+Features.IntegrationTests/
+└── Booster/
+    └── Create/
+        └── Tests.cs
+```
+
+Rules:
+
+- Use one `Tests.cs` class per Use Case directory.
+- Place multiple `[Fact]` cases in that class for relevant scenarios.
+- Exercise the application through its established entry point.
+- Use the actual PostgreSQL Testcontainer.
+- Use `BoostHubApiFactory` to host the application.
+- Use the configured test authentication mechanism when authentication is required.
+- Assert HTTP status codes.
+- Assert response bodies when they are part of the relevant API contract.
+- Assert database state when the use case changes persistent state.
+- Verify both successful and unsuccessful scenarios.
+- Do not invoke Handlers directly when the purpose is to verify the complete HTTP application flow.
+
+For a successful write operation, verify the relevant persisted changes rather than relying only on the HTTP response.
+
+For an unsuccessful operation, verify the expected HTTP response and, where relevant, that no unintended database changes occurred.
+
+### 9.7. Test Infrastructure and Isolation
+
+Use the existing shared infrastructure from `Testing.Infrastructure`.
+
+Current components include:
+
+- `PostgresFixture` — PostgreSQL Testcontainer lifecycle, migrations, and Respawn configuration.
+- `BoostHubApiFactory` — test application host configuration.
+- `TestAuthHandler` — test authentication.
+- `TestData` — helper methods for preparing test data.
+- `appsettings.Testing.json` — test environment configuration.
+
+Rules:
+
+- Do not introduce another PostgreSQL container or database lifecycle mechanism for individual tests without a concrete need.
+- Use the existing xUnit collection and fixture.
+- Reset the database before each integration test through the established Respawn mechanism.
+- Do not assume that xUnit, `WebApplicationFactory`, or `DbContext` automatically resets database state.
+- Each test must prepare its own required data.
+- Do not rely on data created by another test.
+- Do not depend on test execution order.
+- Complete and dispose database operations and application scopes before the next database reset.
+
+The PostgreSQL container and database are shared through the fixture. Database state is reset between tests.
+
+### 9.8. Test Data
+
+Use `TestData` for reusable test data preparation.
+
+Rules:
+
+- Keep it as a simple helper class.
+- Provide straightforward methods for creating and adding required Domain Entities.
+- Reuse existing helper methods where appropriate.
+- Do not introduce Builders, Object Mothers, or complex fixture hierarchies.
+- Do not put test-specific assertions inside `TestData`.
+- Do not call `SaveChangesAsync` from `TestData` methods.
+
+The test itself owns persistence of its arranged data.
+
+For example:
+
+```csharp
+var testData = new TestData(dbContext);
+
+var account = await testData.CreateAccountAsync();
+var customer = await testData.CreateCustomerAsync();
+
+await dbContext.SaveChangesAsync();
+```
+
+Follow the actual method signatures and Entity relationships available in the current implementation.
+
+### 9.9. Mocking and External Dependencies
+
+Domain Unit Tests do not use mocks.
+
+Feature Integration Tests should use real application infrastructure and PostgreSQL.
+
+Do not mock:
+
+- `AppDbContext`;
+- `DbSet`;
+- Repository implementations;
+- PostgreSQL persistence behavior.
+
+NSubstitute is the established library for substituting external dependencies when required.
+
+Use substitutes only for dependencies that cannot or should not be used directly in the test environment.
+
+Do not replace real application components merely to make integration tests easier to write.
+
+Avoid unnecessary mocking and do not introduce mocks for dependencies whose behavior is part of the integration test's purpose.
+
+### 9.10. Test Independence and Assertions
+
+Each test must be independently executable.
+
+Follow Arrange / Act / Assert:
+
+- **Arrange** — prepare required data and dependencies.
+- **Act** — execute the operation being tested.
+- **Assert** — verify the externally observable result and relevant state.
+
+Rules:
+
+- Keep test setup focused on the scenario.
+- Use descriptive test method names.
+- Prefer `[Fact]` for individual scenarios.
+- Avoid shared mutable test state.
+- Do not depend on test order.
+- Do not assert implementation details when observable behavior is sufficient.
+- Assert both expected outcomes and relevant absence of unintended side effects.
+
+Use the existing xUnit conventions. Do not add another assertion library without explicit approval.
 
 ## 10. Verification
 
@@ -551,17 +806,51 @@ After implementation:
 4. Verify that no Handler invokes another Handler.
 5. Verify that validation and error handling follow established conventions.
 6. Verify persistence and transaction behavior.
-7. Run `dotnet build`.
-8. Resolve build errors before considering the task complete.
-9. Review compiler warnings introduced by the changes.
+7. Verify that relevant test scenarios have been implemented.
+8. Run the targeted tests during development.
+9. Run the full test suite.
+10. Run `dotnet build`.
+11. Resolve build and test failures before considering the task complete.
+12. Review compiler warnings introduced by the changes.
 
-Running `dotnet build` is mandatory after backend changes and before committing.
+### 10.1. Running Tests
 
-Tests are currently absent from the project. Do not introduce a testing strategy or add tests unless explicitly requested or approved.
+Run all tests from the Backend Solution root:
 
-Do not run Docker, Docker Compose, database migrations, or external infrastructure operations without explicit user approval.
+```bash
+dotnet test
+```
+
+Run selected tests during development with a filter:
+
+```bash
+dotnet test --filter "FullyQualifiedName~Booster.Create"
+```
+
+Use filtered execution for quick feedback while working on a specific Feature.
+
+Run the full test suite after completing the implementation and before committing.
+
+Do not rely only on filtered tests as final verification.
+
+### 10.2. Build and Commit Requirements
+
+Running both commands is mandatory before committing Backend changes:
+
+```bash
+dotnet build
+dotnet test
+```
+
+Both commands must complete successfully.
+
+Do not commit changes with known build or test failures.
+
+If a test cannot be executed because of an environmental issue, report the exact limitation. Do not claim that the test passed.
 
 Avoid repeating successful verification when no relevant code has changed.
+
+Do not run Docker, Docker Compose, database migrations, or external infrastructure operations without explicit user approval.
 
 ## 11. Scope Control
 
@@ -596,6 +885,8 @@ If implementation changes documented behavior, architecture, or conventions:
 
 Do not describe planned functionality as implemented.
 
+Testing architecture and conventions are documented in `docs/backend/testing.md`. Do not duplicate the entire testing documentation in Feature-specific documentation.
+
 ## 13. Completion Report
 
 After implementation, provide a concise but informative report containing:
@@ -606,11 +897,13 @@ After implementation, provide a concise but informative report containing:
 4. How validation and error handling are handled.
 5. How authorization is enforced, when applicable.
 6. How persistence and transaction ownership work, when applicable.
-7. Build result.
-8. Branch name and commit information, if applicable.
-9. Pull Request link, if created.
-10. Remaining issues or decisions requiring user input.
-11. Documentation updates required, if any.
+7. Tests added or modified and the scenarios they cover.
+8. Targeted and full test execution results.
+9. Build result.
+10. Branch name and commit information, if applicable.
+11. Pull Request link, if created.
+12. Remaining issues or decisions requiring user input.
+13. Documentation updates required, if any.
 
 Do not claim that something was verified if it was not.
 

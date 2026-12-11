@@ -5,5 +5,5 @@ namespace Features.IntegrationTests;
 [CollectionDefinition(SchemeName)]
 public sealed class PostgresCollection : ICollectionFixture<PostgresFixture>
 {
-    public const string SchemeName = "Test";
+    public const string SchemeName = "Postgres";
 }

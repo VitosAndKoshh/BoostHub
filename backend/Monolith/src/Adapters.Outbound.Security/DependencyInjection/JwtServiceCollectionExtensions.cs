@@ -16,9 +16,20 @@ internal static class JwtServiceCollectionExtensions
     public static AuthenticationBuilder AddJwtConfiguration(this AuthenticationBuilder builder,
         IConfiguration configuration)
     {
-        var accessTokenOptions = configuration.
-            GetSection(ConfigurationSections.AccessToken)
-            .Get<AccessTokenOptions>();
+        // var accessTokenOptions = configuration.
+        //     GetSection(ConfigurationSections.AccessToken)
+        //     .Get<AccessTokenOptions>();
+        var section = configuration.GetSection(
+        ConfigurationSections.AccessToken);
+
+        var accessTokenOptions = section.Get<AccessTokenOptions>();
+
+        Console.WriteLine($"Environment: {configuration["ASPNETCORE_ENVIRONMENT"]}");
+        Console.WriteLine($"Section name: {ConfigurationSections.AccessToken}");
+        Console.WriteLine($"Section exists: {section.Exists()}");
+        Console.WriteLine($"Secret key exists: {configuration[$"{ConfigurationSections.AccessToken}:SecretKey"] is not null}");
+        Console.WriteLine($"Options bound: {accessTokenOptions is not null}");
+        Console.WriteLine($"Secret configured: {!string.IsNullOrEmpty(accessTokenOptions?.SecretKey)}");
 
         if (accessTokenOptions == null || string.IsNullOrEmpty(accessTokenOptions.SecretKey))
             throw new ArgumentException("JWT options are not configured properly.");

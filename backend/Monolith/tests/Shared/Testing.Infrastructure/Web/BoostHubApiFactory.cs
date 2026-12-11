@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Testing.Infrastructure.Web;
 
@@ -15,18 +17,32 @@ public sealed class BoostHubApiFactory : WebApplicationFactory<Program>
         _connectionString = connectionString;
     }
 
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var path = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.Testing.json");
+
+        builder.ConfigureHostConfiguration(configuration =>
+        {
+            configuration.AddJsonFile(
+                path,
+                optional: false,
+                reloadOnChange: false);
+
+            configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    [HostDefaults.EnvironmentKey] = "Testing",
+                    ["ConnectionStrings:Postgres"] = _connectionString
+                });
+        });
+
+        return base.CreateHost(builder);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
-
-        builder.UseSetting("Admin:Email", "integration-admin@boosthub.test");
-        builder.UseSetting("Admin:Password", "Integration_Test_Admin_123!");
-
-        builder.UseSetting("AccessToken:Lifetime", "15");
-        builder.UseSetting(
-            "AccessToken:SecretKey",
-            "integration-test-secret-key-at-least-32-bytes-long");
-
         builder.ConfigureTestServices(services =>
         {
             services

@@ -12,3 +12,5 @@ var app = builder.Build();
 await app.Configure(featuresAssembly);
 
 await app.RunAsync();
+
+public partial class Program;

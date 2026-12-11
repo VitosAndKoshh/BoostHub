@@ -21,6 +21,8 @@ The repository is organized into the following main directories:
 BoostHub/
 ├── backend/
 │   └── Monolith/
+│       ├── src/
+│       ├── tests/
 │       ├── docker/
 │       └── infra/
 │
@@ -36,7 +38,10 @@ BoostHub/
 
 | Directory | Responsibility |
 |---|---|
-| `backend/` | Backend application and its infrastructure configuration |
+| `backend/Monolith/src/` | Backend application projects |
+| `backend/Monolith/tests/` | Backend test projects |
+| `backend/Monolith/docker/` | Backend Docker configuration |
+| `backend/Monolith/infra/` | Backend infrastructure configuration |
 | `frontend/` | React web application and its infrastructure configuration |
 | `mobile/` | React Native mobile application; currently empty |
 | `infra/` | Shared infrastructure configuration, including Nginx |
@@ -493,7 +498,6 @@ The following capabilities must not be considered implemented:
 | RabbitMQ | Planned |
 | Outbox Pattern | Planned |
 | Domain / Integration Events dispatch | Not activated |
-| Automated tests | Not currently present |
 | CI pipeline | Not configured |
 | CD pipeline | Not configured |
 | Deployment server | Not available |

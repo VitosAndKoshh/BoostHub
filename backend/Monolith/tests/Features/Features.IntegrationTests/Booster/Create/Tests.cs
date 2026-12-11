@@ -12,8 +12,14 @@ using Testing.Infrastructure.Web;
 namespace Features.IntegrationTests.Booster.Create;
 
 [Collection(PostgresCollection.SchemeName)]
-public sealed class Tests(PostgresFixture fixture)
+public sealed class Tests(PostgresFixture fixture) : IAsyncLifetime
 {
+    public Task InitializeAsync()
+        => fixture.ResetDatabaseAsync();
+
+    public Task DisposeAsync()
+        => Task.CompletedTask;
+    
     [Fact]
     public async Task CreateBooster_WithValidRequest_ShouldCreateBoosterAndApplication()
     {

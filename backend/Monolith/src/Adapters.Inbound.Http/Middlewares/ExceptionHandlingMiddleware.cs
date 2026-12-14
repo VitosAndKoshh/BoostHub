@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Adapters.Inbound.Http.Contracts;
 using Adapters.Inbound.Http.Extensions;
-using Core.Domain.Exceptions;
+using Core.Domain.Abstractions;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;

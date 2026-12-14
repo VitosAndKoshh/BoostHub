@@ -1,4 +1,19 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
+using Core.Domain.Booster;
+using Core.Domain.BoostRequest;
+using Core.Domain.BoostSession;
+using Core.Domain.Customer;
+using Core.Domain.Game;
+using Core.Domain.GameAccount;
+using Core.Domain.GamePlatform;
+using Core.Domain.Offer;
+using Core.Domain.Order;
+using Core.Domain.Payment;
+using Core.Domain.Payout;
+using Core.Domain.RatingUnit;
+using Core.Domain.Role;
+using Core.Domain.User;
+using Core.Domain.Wallet;
 using Microsoft.EntityFrameworkCore;
 
 namespace Adapters.Outbound.Postgres.DbContext;

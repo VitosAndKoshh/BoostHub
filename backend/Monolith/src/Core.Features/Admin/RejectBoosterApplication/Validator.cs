@@ -1,4 +1,4 @@
-using Core.Domain.Errors.BoosterApplication;
+using Core.Domain.Booster;
 using FluentValidation;
 
 namespace Core.Features.Admin.RejectBoosterApplication;
@@ -9,10 +9,10 @@ public sealed class Validator : AbstractValidator<Command>
     {
         RuleFor(x => x.BoosterApplicationId)
             .NotEmpty()
-            .WithMessage("Invalid application id").WithErrorCode(BoosterApplicationCodes.InvalidId.Value);
+            .WithMessage("Invalid application id").WithErrorCode(BoosterCodes.InvalidId.Value);
         
         RuleFor(x => x.RejectionReason)
             .NotEmpty()
-            .WithMessage("Invalid rejection reason").WithErrorCode(BoosterApplicationCodes.InvalidRejectionReason.Value);
+            .WithMessage("Invalid rejection reason").WithErrorCode(BoosterCodes.InvalidRejectionReason.Value);
     }
 }

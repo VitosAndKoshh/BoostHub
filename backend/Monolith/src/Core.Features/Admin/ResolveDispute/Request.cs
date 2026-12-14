@@ -1,5 +1,5 @@
-using Core.Domain.Enums;
+using Core.Domain.Order;
 
 namespace Core.Features.Admin.ResolveDispute;
 
-public sealed record Request(DisputeResolution Resolution);
+public sealed record Request(OrderDisputeResolution Resolution);

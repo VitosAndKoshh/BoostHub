@@ -1,11 +1,12 @@
 using Adapters.Outbound.Postgres.DbContext;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
 using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
+using Core.Domain.Account;
+using Core.Domain.Booster;
+using Core.Domain.User;
 using Testing.Infrastructure.Database;
 using Testing.Infrastructure.Web;
 

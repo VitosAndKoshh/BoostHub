@@ -1,0 +1,32 @@
+using Core.Domain.Abstractions;
+
+namespace Core.Domain.ValueObjects.Rating;
+
+public sealed class RatingValue : ValueObjectBase
+{
+    // For EF Core
+    private RatingValue() { }
+
+    private RatingValue(int value, Guid unitId)
+    {
+        Value = value;
+        UnitId = unitId;
+    }
+
+    public int Value { get; }
+    public Guid UnitId { get; }
+
+    public static RatingValue Create(int value, Guid unitId)
+    {
+        if (unitId == Guid.Empty)
+            throw new DomainException(RatingErrors.InvalidUnit);
+
+        return new RatingValue(value, unitId);
+    }
+
+    protected override IEnumerable<object?> GetEqualityComponents()
+    {
+        yield return Value;
+        yield return UnitId;
+    }
+}

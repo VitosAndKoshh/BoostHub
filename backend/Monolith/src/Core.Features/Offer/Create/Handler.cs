@@ -1,7 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
+using Core.Domain.Offer;
 using Core.Domain.ValueObjects;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
@@ -19,12 +19,13 @@ public sealed class Handler
     public Handler(
         IUnitOfWork unitOfWork,
         CurrentUserService currentUserService,
-        
+        BoosterService boosterService,
         IOfferRepository offerRepository,
         ILogger<Handler> logger)
     {
         _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
+        _boosterService = boosterService;
         _offerRepository = offerRepository;
         _logger = logger;
     }

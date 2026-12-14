@@ -1,8 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.Game;
+using Core.Domain.Game;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Game.Create;

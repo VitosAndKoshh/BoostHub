@@ -1,6 +1,6 @@
 using Adapters.Outbound.Postgres.DbContext;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
+using Core.Domain.Game;
 using Microsoft.EntityFrameworkCore;
 
 namespace Adapters.Outbound.Postgres.Repositories;

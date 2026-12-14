@@ -1,8 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Errors.Order;
-using Core.Domain.Errors.OrderConfirmation;
+using Core.Domain.Order;
 using Core.Features.Services;
 
 namespace Core.Features.Order.ConfirmByCustomer;
@@ -51,7 +50,7 @@ public sealed class Handler
             .GetByOrderIdAsync(command.OrderId, cancellationToken);
 
         if (orderConfirmation is null)
-            return OrderConfirmationErrors.NotFound;
+            return OrderErrors.ConfirmationNotFound;
 
         order.EnsureCanConfirmCompletion();
 

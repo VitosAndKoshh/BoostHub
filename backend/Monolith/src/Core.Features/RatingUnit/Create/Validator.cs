@@ -1,4 +1,4 @@
-using Core.Domain.Errors.Rating;
+using Core.Domain.ValueObjects.Rating;
 using FluentValidation;
 
 namespace Core.Features.RatingUnit.Create;

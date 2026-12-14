@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.Order;
 
 namespace Core.Features.Admin.GetDisputes;
 
@@ -15,6 +15,6 @@ public sealed record Projection(
     string CustomerDisplayName,
     Guid BoosterId,
     string BoosterDisplayName,
-    DisputeResolution? Resolution,
+    OrderDisputeResolution? Resolution,
     DateTimeOffset? ResolvedAt,
     Guid? ResolvedByAccountId);

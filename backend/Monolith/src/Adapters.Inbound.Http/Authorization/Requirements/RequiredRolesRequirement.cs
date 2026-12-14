@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.Account;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Adapters.Inbound.Http.Authorization.Requirements;

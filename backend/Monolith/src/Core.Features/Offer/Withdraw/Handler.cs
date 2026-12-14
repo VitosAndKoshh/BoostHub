@@ -1,7 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Errors.Offer;
+using Core.Domain.Offer;
 using Core.Features.Services;
 
 namespace Core.Features.Offer.Withdraw;

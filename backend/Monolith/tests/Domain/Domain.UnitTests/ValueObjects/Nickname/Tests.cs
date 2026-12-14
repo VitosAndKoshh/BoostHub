@@ -1,5 +1,5 @@
-using Core.Domain.Errors.Account;
-using Core.Domain.Exceptions;
+using Core.Domain.Abstractions;
+using Core.Domain.Account;
 
 namespace Domain.UnitTests.ValueObjects.Nickname;
 

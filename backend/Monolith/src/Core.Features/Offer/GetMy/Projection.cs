@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.Offer;
 
 namespace Core.Features.Offer.GetMy;
 

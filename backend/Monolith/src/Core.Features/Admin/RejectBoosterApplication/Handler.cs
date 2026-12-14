@@ -2,7 +2,7 @@ using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
-using Core.Domain.Errors.BoosterApplication;
+using Core.Domain.Booster;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Admin.RejectBoosterApplication;
@@ -43,7 +43,7 @@ public sealed class Handler
                 "Booster application not found. Id: {ApplicationId}",
                 command.BoosterApplicationId);
 
-            return BoosterApplicationErrors.NotFound;
+            return BoosterErrors.ApplicationNotFound;
         }
 
         var reviewerId = _userContext.GetRequiredUserId();

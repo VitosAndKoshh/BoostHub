@@ -1,4 +1,4 @@
-using Core.Domain.Errors.GamePlatformAccount;
+using Core.Domain.Account;
 using FluentValidation;
 
 namespace Core.Features.GamePlatformAccount.Create;
@@ -9,10 +9,10 @@ public sealed class Validator : AbstractValidator<Command>
     {
         RuleFor(x => x.PlatformAccountId)
             .NotEmpty()
-            .WithMessage("Invalid platform account id").WithErrorCode(GamePlatformAccountCodes.InvalidAccountId.Value);
+            .WithMessage("Invalid platform account id").WithErrorCode(AccountCodes.InvalidAccountId.Value);
         
         RuleFor(x => x.GamePlatformId)
             .NotEmpty()
-            .WithMessage("Invalid game platform id").WithErrorCode(GamePlatformAccountCodes.InvalidPlatformId.Value);
+            .WithMessage("Invalid game platform id").WithErrorCode(AccountCodes.InvalidPlatformId.Value);
     }
 }

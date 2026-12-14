@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.Booster;
 
 namespace Core.Features.Admin.GetBoosterApplications;
 

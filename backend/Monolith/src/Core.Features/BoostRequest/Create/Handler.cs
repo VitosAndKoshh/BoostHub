@@ -1,9 +1,9 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.BoostRequest;
+using Core.Domain.BoostRequest;
 using Core.Domain.ValueObjects;
+using Core.Domain.ValueObjects.Rating;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
 

@@ -1,8 +1,8 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.Offer;
+using Core.Domain.Offer;
+using Core.Domain.Order;
 using Core.Features.Services;
 
 namespace Core.Features.Offer.Accept;

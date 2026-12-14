@@ -1,4 +1,4 @@
-using Core.Domain.Errors.GameAccount;
+using Core.Domain.GameAccount;
 using FluentValidation;
 
 namespace Core.Features.GameAccount.Create;

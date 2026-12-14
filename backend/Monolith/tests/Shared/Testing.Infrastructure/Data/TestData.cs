@@ -1,6 +1,8 @@
 using Adapters.Outbound.Postgres.DbContext;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
+using Core.Domain.Account;
+using Core.Domain.Booster;
+using Core.Domain.Customer;
+using Core.Domain.Role;
 using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 

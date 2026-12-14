@@ -1,7 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
+using Core.Domain.RatingUnit;
 
 namespace Core.Features.RatingUnit.Create;
 

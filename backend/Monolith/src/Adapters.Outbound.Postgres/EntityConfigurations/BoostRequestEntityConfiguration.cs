@@ -1,4 +1,7 @@
-using Core.Domain.Entities;
+using Core.Domain.BoostRequest;
+using Core.Domain.Customer;
+using Core.Domain.Game;
+using Core.Domain.RatingUnit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

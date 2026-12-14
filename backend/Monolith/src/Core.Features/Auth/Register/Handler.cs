@@ -2,10 +2,11 @@ using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
-using Core.Domain.Errors.User;
+using Core.Domain.Account;
+using Core.Domain.Customer;
+using Core.Domain.User;
 using Core.Domain.ValueObjects;
+using Core.Domain.Wallet;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Auth.Register;

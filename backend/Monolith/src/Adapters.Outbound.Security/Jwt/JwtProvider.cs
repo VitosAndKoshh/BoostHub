@@ -4,7 +4,7 @@ using System.Text;
 using Adapters.Outbound.Security.Options;
 using Core.Application.Constants.Security;
 using Core.Application.Ports.Security;
-using Core.Domain.Enums;
+using Core.Domain.Account;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 

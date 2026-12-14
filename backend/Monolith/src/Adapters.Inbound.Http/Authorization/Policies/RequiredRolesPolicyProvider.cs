@@ -1,5 +1,5 @@
-using Core.Domain.Enums;
 using Adapters.Inbound.Http.Authorization.Requirements;
+using Core.Domain.Account;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;

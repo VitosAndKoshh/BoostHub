@@ -1,5 +1,5 @@
-using Core.Domain.Errors.BoostRequest;
-using Core.Domain.Exceptions;
+using Core.Domain.Abstractions;
+using Core.Domain.BoostRequest;
 
 namespace Core.Domain.ValueObjects;
 

@@ -2,11 +2,10 @@ using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
-using Core.Domain.Errors.Account;
-using Core.Domain.Errors.Booster;
-using Core.Domain.Errors.User;
+using Core.Domain.Abstractions;
+using Core.Domain.Account;
+using Core.Domain.Booster;
+using Core.Domain.User;
 using Core.Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 

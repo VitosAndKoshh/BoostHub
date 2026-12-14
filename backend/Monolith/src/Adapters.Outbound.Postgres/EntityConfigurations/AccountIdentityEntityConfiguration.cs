@@ -1,4 +1,4 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
 using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

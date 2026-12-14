@@ -1,4 +1,4 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
 using Core.Domain.ValueObjects;
 
 namespace Core.Application.Ports.Persistence.Repositories;

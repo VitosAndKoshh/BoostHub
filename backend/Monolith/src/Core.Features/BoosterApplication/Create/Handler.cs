@@ -1,8 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.BoosterApplication;
+using Core.Domain.Booster;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
 
@@ -37,7 +36,7 @@ public sealed class Handler
         if (hasActiveApplication)
         {
             _logger.LogWarning("Booster application already exists for BoosterId {BoosterId}", booster.Id);
-            return BoosterApplicationErrors.AlreadyExists;
+            return BoosterErrors.ApplicationAlreadyExists;
         }
         
         var application = BoosterApplicationEntity.Create(booster.Id);

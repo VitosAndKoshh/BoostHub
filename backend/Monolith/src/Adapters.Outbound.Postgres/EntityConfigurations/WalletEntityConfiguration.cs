@@ -1,4 +1,5 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
+using Core.Domain.Wallet;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

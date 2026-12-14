@@ -1,4 +1,4 @@
-using Core.Domain.Errors.Offer;
+using Core.Domain.Offer;
 using FluentValidation;
 
 namespace Core.Features.Offer.Create;

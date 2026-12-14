@@ -1,6 +1,6 @@
 using Adapters.Inbound.Http.Authorization.Policies;
 using Adapters.Inbound.Http.Authorization.Requirements;
-using Core.Domain.Enums;
+using Core.Domain.Account;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 

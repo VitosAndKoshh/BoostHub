@@ -1,11 +1,11 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.Game;
-using Core.Domain.Errors.GameAccount;
-using Core.Domain.Errors.GamePlatformAccount;
+using Core.Domain.Account;
+using Core.Domain.Game;
+using Core.Domain.GameAccount;
 using Core.Domain.ValueObjects;
+using Core.Domain.ValueObjects.Rating;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
 
@@ -43,7 +43,7 @@ public sealed class Handler
         if (platformAccount is null)
         {
             _logger.LogInformation("GamePlatformAccount not found. Id: {PlatformAccountId}", command.PlatformAccountId);
-            return GamePlatformAccountErrors.NotFound;
+            return AccountErrors.GamePlatformAccountNotFound;
         }
 
         var currentAccountResult = await _currentUserService.GetActiveAccountAsync(cancellationToken);
@@ -59,7 +59,7 @@ public sealed class Handler
                 currentAccount.Id,
                 platformAccount.Id);
 
-            return GamePlatformAccountErrors.NotOwned;
+            return AccountErrors.NotOwned;
         }
 
         var game = await _gameRepository.GetByIdAsync(command.GameId, cancellationToken);

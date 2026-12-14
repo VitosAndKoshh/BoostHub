@@ -1,5 +1,5 @@
 using Core.Abstractions.Results;
-using Core.Domain.Errors.Wallet;
+using Core.Domain.Wallet;
 using Core.Features.Services;
 
 namespace Core.Features.Wallet.GetMyBalance;

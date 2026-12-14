@@ -1,9 +1,8 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.GamePlatform;
-using Core.Domain.Errors.GamePlatformAccount;
+using Core.Domain.Account;
+using Core.Domain.GamePlatform;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
 
@@ -55,7 +54,7 @@ public sealed class Handler
         {
             _logger.LogWarning("GamePlatformAccount already exists. AccountId: {AccountId}, GamePlatformId: {GamePlatformId}, PlatformAccountId: {PlatformAccountId}",
                 accountId, command.GamePlatformId, command.PlatformAccountId);
-            return GamePlatformAccountErrors.AlreadyExists;
+            return AccountErrors.AlreadyExists;
         }
         
         var gamePlatformAccount = GamePlatformAccountEntity.Create(

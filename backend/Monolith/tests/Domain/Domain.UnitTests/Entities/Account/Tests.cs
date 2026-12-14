@@ -1,5 +1,5 @@
-using Core.Domain.Entities;
-using Core.Domain.Enums;
+using Core.Domain.Abstractions;
+using Core.Domain.Account;
 
 namespace Domain.UnitTests.Entities.Account;
 

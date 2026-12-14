@@ -1,4 +1,4 @@
-using Core.Domain.Errors.BoosterApplication;
+using Core.Domain.Booster;
 using FluentValidation;
 
 namespace Core.Features.Admin.ApproveBoosterApplication;
@@ -11,6 +11,6 @@ public sealed class Validator : AbstractValidator<Command>
             .NotEmpty()
             .WithMessage(
                 "Invalid booster application id"
-            ).WithErrorCode(BoosterApplicationCodes.InvalidId.Value);
+            ).WithErrorCode(BoosterCodes.InvalidId.Value);
     }
 }

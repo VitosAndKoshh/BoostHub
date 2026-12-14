@@ -1,8 +1,8 @@
 using Adapters.Outbound.Postgres.DbContext;
 using Adapters.Outbound.Postgres.Options;
 using Core.Application.Ports.Security;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
+using Core.Domain.Account;
+using Core.Domain.User;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

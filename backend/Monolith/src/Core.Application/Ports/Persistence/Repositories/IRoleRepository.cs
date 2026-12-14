@@ -1,5 +1,5 @@
-using Core.Domain.Entities;
-using Core.Domain.Enums;
+using Core.Domain.Account;
+using Core.Domain.Role;
 
 namespace Core.Application.Ports.Persistence.Repositories;
 

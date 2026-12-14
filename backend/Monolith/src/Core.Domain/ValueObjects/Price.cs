@@ -1,5 +1,6 @@
-using Core.Domain.Errors.Price;
-using Core.Domain.Exceptions;
+using Core.Abstractions.Errors;
+using Core.Abstractions.Primitives;
+using Core.Domain.Abstractions;
 
 namespace Core.Domain.ValueObjects;
 
@@ -27,4 +28,15 @@ public sealed class Price : ValueObjectBase
     {
         yield return Amount;
     }
+}
+
+public sealed class PriceCodes
+{
+    public static readonly ErrorCode NegativeAmount = new("price.negative-amount");
+}
+
+public static class PriceErrors
+{
+    public static Error NegativeAmount =>
+        new(PriceCodes.NegativeAmount, ErrorType.Validation, "Price cannot be negative");
 }

@@ -1,6 +1,6 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Errors.Booster;
+using Core.Domain.Booster;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Services;

@@ -1,4 +1,5 @@
-using Core.Domain.Entities;
+using Core.Domain.BoostSession;
+using Core.Domain.RatingUnit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

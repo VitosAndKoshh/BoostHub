@@ -2,7 +2,7 @@ using Adapters.Inbound.Http.Abstractions;
 using Adapters.Inbound.Http.Authorization;
 using Adapters.Inbound.Http.Contracts;
 using Core.Application.Pagination;
-using Core.Domain.Enums;
+using Core.Domain.Account;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

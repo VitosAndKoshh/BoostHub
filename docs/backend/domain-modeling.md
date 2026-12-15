@@ -2,117 +2,247 @@
 
 ## 1. General Principles
 
-The Domain layer contains the core business logic and rules of BoostHub.
+The Domain layer contains the core business model of BoostHub.
 
 It is responsible for:
-- Representing business concepts through Entities and Value Objects.
-- Enforcing business invariants.
-- Controlling changes to domain object state.
-- Preventing invalid domain states.
+- Business entities and their state.
+- Aggregate Roots and aggregate boundaries.
+- Value Objects.
+- Domain invariants and business rules.
+- Domain-specific errors and exceptions.
 
-Domain objects must protect their own integrity. External code must not be able to modify their state in ways that bypass domain rules.
+Domain logic must remain independent of application, infrastructure, and HTTP concerns.
 
-## 2. Entities
+Do not place use-case orchestration, persistence logic, HTTP-specific behavior, or infrastructure dependencies in the Domain layer.
 
-### 2.1. Base Classes
+## 2. Domain Structure
 
-All current Entities inherit from either:
+The Domain project is organized around aggregates.
 
-- `EntityBase<Guid>`
-- `AggregateRootBase<Guid>`
+Each domain folder represents one aggregate.
 
-Both base classes provide the common Entity functionality.
+The class whose name corresponds to the folder name, with the `Entity` suffix, is the Aggregate Root of that aggregate.
 
-Currently, `AggregateRootBase` is functionally equivalent to `EntityBase`. It does not yet introduce distinct Aggregate Root behavior.
+Example:
 
-The separation of Aggregate Roots and regular Entities is planned for a future refactoring.
+```text
+Core.Domain/
+├── Abstractions/
+│   ├── AggregateRootBase.cs
+│   ├── DomainException.cs
+│   ├── EntityBase.cs
+│   ├── EntityStatus.cs
+│   └── ValueObjectBase.cs
+├── Account/
+│   ├── AccountEntity.cs
+│   ├── AccountIdentityEntity.cs
+│   └── GamePlatformAccountEntity.cs
+├── Order/
+│   ├── OrderEntity.cs
+│   ├── OrderConfirmationEntity.cs
+│   └── OrderDisputeEntity.cs
+└── ValueObjects/
+    ├── Nickname.cs
+    └── Price.cs
+```
 
-### 2.2. Constructors and Creation
+In this structure:
+- `Account/AccountEntity.cs` is the Aggregate Root of the Account aggregate.
+- `AccountIdentityEntity` and `GamePlatformAccountEntity` are dependent Entities belonging to the Account aggregate.
+- `Order/OrderEntity.cs` is the Aggregate Root of the Order aggregate.
+- `OrderConfirmationEntity` and `OrderDisputeEntity` are dependent Entities belonging to the Order aggregate.
 
-Entities must follow these construction rules:
+When adding a new aggregate:
+1. Create a folder named after the aggregate.
+2. Create its Aggregate Root using the `<AggregateName>Entity` naming convention.
+3. Place its dependent Entities in the same folder.
+4. Keep aggregate-related domain errors and codes in the same folder.
 
-- Constructors must be private.
-- Entity creation must happen through a static factory method named `Create`.
-- A private parameterless constructor must be provided for EF Core.
-- A constructor accepting the required Entity data must be provided where appropriate.
+Do not create additional aggregate folders for dependent Entities.
 
-The factory method is responsible for validating the initial state and ensuring that the Entity is created with valid data.
+## 3. Entities and Aggregate Roots
 
-### 2.3. Property Mutability
+### 3.1. Base Classes
 
-Entity properties follow these rules:
+All entities must inherit from the appropriate base class:
 
-- Immutable properties must use `init`.
-- Mutable properties must use `private set`.
-- State changes must be performed through internal Entity behavior methods.
+- Aggregate Roots inherit from `AggregateRootBase<Guid>`.
+- Dependent Entities inherit from `EntityBase<Guid>`.
 
-External code must not directly modify Entity properties.
+Use these base classes consistently. Do not inherit an Aggregate Root directly from `EntityBase<Guid>`.
 
-This ensures that all state transitions remain under the control of the Entity itself.
+### 3.2. Constructors and Creation
 
-### 2.4. Navigation Properties
+Entities should expose controlled creation through static factory methods named `Create`.
 
-Entities must not contain navigation properties.
+Constructors should follow these rules:
+- A private parameterless constructor must be provided for Entity Framework Core.
+- Constructors used for normal creation should not be publicly accessible.
+- Required data must be supplied during creation.
+- Factory methods are responsible for validating input and establishing a valid initial state.
 
-Relationships between entities are configured and handled through EF Core configurations and foreign keys without navigation properties.
+Do not expose unrestricted public constructors that allow entities to be created in an invalid state.
 
-Collections may be used when required by the domain model, but they must be exposed as `IReadOnlyCollection`.
+### 3.3. Properties and State Changes
 
-## 3. Value Objects
+Entity properties must not expose unrestricted public setters.
 
-### 3.1. Base Class
+Use:
+- `get` for immutable properties.
+- `init` for properties that are assigned only during initialization.
+- `private set` for properties whose values can change through entity behavior.
 
-All Value Objects inherit from `ValueObjectBase`.
+State changes should be implemented through explicit methods rather than direct property assignment from outside the entity.
 
-Value Object equality is implemented through the `GetEqualityComponents` method.
+Prefer methods that describe the business operation being performed.
 
-This ensures that two Value Objects with the same underlying values are considered equal.
+Avoid exposing internal state mutation mechanisms to other layers.
 
-### 3.2. Creation and Validation
+### 3.4. Collections
 
-Value Objects must follow these rules:
+When an entity owns a collection of dependent entities:
+- Keep the mutable collection private.
+- Expose it as `IReadOnlyCollection<T>` or another suitable read-only abstraction.
+- Provide methods for adding, updating, or removing collection items where appropriate.
 
-- Constructors must be private.
-- Creation must happen through a static factory method named `Create`.
-- A private parameterless constructor must be provided for EF Core.
-- All domain invariants must be validated during creation.
+Do not expose mutable collections that allow external code to bypass entity behavior.
 
-If validation fails, the factory method throws a `DomainException` containing the corresponding Domain Error.
+## 4. Aggregate Boundaries
 
-### 3.3. Immutability
+Each aggregate has exactly one Aggregate Root, identified by the domain folder structure.
 
-Value Objects must be fully immutable.
+Aggregate Roots inherit from `AggregateRootBase<Guid>`. Their dependent Entities inherit from `EntityBase<Guid>`.
 
-All properties must use get-only accessors. Properties must not use `set`, `private set`, or `init`.
+Aggregate boundaries define ownership and consistency responsibilities.
 
-Values are assigned only during object creation through the `Create` factory method.
+### Current Implementation
 
-Once created, a Value Object cannot be modified.
+The current implementation does not yet enforce that every modification of a dependent Entity must be performed through its Aggregate Root.
 
-### 3.4. Type Conversions
+Feature Handlers may currently modify dependent Entities directly.
 
-Implicit or explicit conversion operators may be implemented when they improve usability and make the domain model clearer.
+Do not assume this future restriction is already enforced in the existing code.
 
-Conversions should be introduced only when they have a clear purpose and do not hide important domain behavior.
+### Future Architectural Direction
 
-## 4. Domain Invariants
+The intended direction is to make Aggregate Roots the entry point for modifications to their dependent Entities.
 
-Domain invariants must be enforced inside the corresponding Entity or Value Object.
+In the future:
+- External layers should request state changes through the Aggregate Root.
+- Aggregate Roots should control modifications to their dependent Entities.
+- Dependent Entities should not be independently modified from Feature Handlers.
+- Business invariants involving the aggregate should be enforced within the Aggregate Root.
 
-Validation must not depend solely on Application-level validation.
+When implementing new functionality, do not introduce unnecessary coupling between aggregates. Cross-aggregate operations should be coordinated by the Feature Handler rather than allowing one aggregate to directly modify another aggregate's state.
 
-Entities are responsible for validating state transitions through their behavior methods, while Value Objects validate their values during creation.
+Do not perform a broad aggregate-boundary refactoring as part of an unrelated feature task.
 
-When an invariant is violated, the domain object throws a `DomainException` containing the corresponding Domain Error.
+## 5. Navigation Properties and Persistence
 
-This ensures that domain integrity is maintained regardless of where an operation originates.
+Domain entities do not use Entity Framework navigation properties.
 
-## 5. Aggregate Roots
+Relationships between entities are represented through identifiers and configured in the persistence layer.
 
-The project currently uses `AggregateRootBase<Guid>` as a base class for some domain objects.
+Entity Framework Core configuration belongs in the outbound persistence adapter, not in the Domain layer.
 
-However, there are currently no fully established Aggregate Roots or explicit aggregate boundaries in the domain model.
+Do not introduce:
+- EF Core attributes into domain entities.
+- Persistence-specific base classes or interfaces into the Domain layer.
+- Navigation properties solely to simplify database queries.
 
-The current implementation should therefore not be considered a complete implementation of DDD Aggregates.
+When a use case requires data from multiple entities or aggregates, the persistence layer should retrieve the required data through the appropriate query or repository.
 
-A future refactoring is planned to introduce a clearer separation between Aggregate Roots and regular Entities, including their responsibilities and boundaries.
+## 6. Value Objects
+
+Value Objects represent concepts defined by their values rather than by identity.
+
+Value Objects:
+- Inherit from `ValueObjectBase`.
+- Use value-based equality.
+- Must be immutable after creation.
+- Have private constructors.
+- Expose static factory methods named `Create`.
+- Validate their input during creation.
+
+Use get-only properties. Do not introduce public setters, private setters, or `init` setters for Value Object state.
+
+A private parameterless constructor may be provided when required by Entity Framework Core materialization.
+
+Shared Value Objects are located in the `ValueObjects/` directory.
+
+Do not assume that every Value Object must be placed in the same directory. Follow the existing project organization and avoid introducing arbitrary placement rules.
+
+## 7. Domain Invariants and Exceptions
+
+Domain invariants must be enforced within the Domain layer.
+
+Entities and Value Objects are responsible for protecting their own valid state.
+
+When a domain operation violates an invariant:
+1. Identify the corresponding predefined Domain Error.
+2. Throw `DomainException` with that error.
+
+Do not introduce raw exceptions for expected domain rule violations.
+
+Do not move domain invariants into Feature Handlers or HTTP endpoints merely to simplify error handling.
+
+Feature-level validation and use-case checks are separate responsibilities. A Feature Handler should perform use-case orchestration and checks that depend on application context, repositories, or the current user.
+
+Do not duplicate domain invariants in Feature Handlers unless an early validation check is necessary and the Domain layer remains responsible for enforcing the invariant.
+
+## 8. Domain Errors
+
+Domain errors are defined per aggregate.
+
+Each aggregate may contain:
+- `<AggregateName>Codes.cs`
+- `<AggregateName>Errors.cs`
+
+Errors belonging to dependent Entities should be grouped in the owning aggregate's error definitions rather than creating separate error classes for every dependent Entity.
+
+Follow the existing error naming, code, message, and `ErrorType` conventions.
+
+Do not:
+- Define duplicate error codes.
+- Create errors for behavior that does not exist.
+- Introduce a new error-handling mechanism.
+- Place HTTP status codes or HTTP-specific behavior in Domain Errors.
+
+When a Feature Handler needs to return a domain-related failure, reuse the corresponding predefined Domain Error.
+
+## 9. Adding or Modifying Domain Functionality
+
+When implementing domain functionality:
+
+1. Identify the aggregate responsible for the behavior.
+2. Identify whether the change belongs to its Aggregate Root, a dependent Entity, or a Value Object.
+3. Place new domain types in the appropriate existing directory.
+4. Implement business rules and invariant checks in the Domain layer.
+5. Use the appropriate factory methods and behavior methods.
+6. Reuse existing Domain Errors where applicable.
+7. Update aggregate error definitions only when a genuinely new error is required.
+8. Ensure that the implementation does not introduce dependencies on Application, Infrastructure, or HTTP layers.
+
+Before creating new abstractions, base classes, or architectural patterns, inspect the existing implementation and follow established conventions.
+
+Do not perform unrelated refactoring while implementing a domain feature.
+
+## 10. Agent Guidelines
+
+When working with the Domain layer:
+
+- Treat every domain folder as an aggregate.
+- Treat `<FolderName>Entity` as that aggregate's Aggregate Root.
+- Use `AggregateRootBase<Guid>` for Aggregate Roots.
+- Use `EntityBase<Guid>` for dependent Entities.
+- Keep dependent Entities in their owning aggregate's folder.
+- Preserve controlled entity creation and state mutation.
+- Keep Value Objects immutable.
+- Keep domain invariants inside the Domain layer.
+- Reuse predefined Domain Errors.
+- Do not assume future aggregate-boundary restrictions are already enforced.
+- Do not invent directory-placement rules for Value Objects.
+- Do not introduce persistence or HTTP dependencies into the Domain layer.
+- Do not refactor unrelated domain code without explicit task requirements.
+
+When existing code does not follow a documented convention, do not silently perform a broad refactoring. Report the discrepancy and ask for approval when resolving it is outside the scope of the assigned task.

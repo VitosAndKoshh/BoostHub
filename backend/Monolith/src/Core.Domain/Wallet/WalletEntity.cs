@@ -2,7 +2,7 @@ using Core.Domain.Abstractions;
 
 namespace Core.Domain.Wallet;
 
-public sealed class WalletEntity : EntityBase<Guid>
+public sealed class WalletEntity : AggregateRootBase<Guid>
 {
     // For EF Core.
     private WalletEntity() { }

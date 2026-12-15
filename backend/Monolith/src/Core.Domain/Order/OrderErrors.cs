@@ -5,95 +5,92 @@ namespace Core.Domain.Order;
 public static class OrderErrors
 {
     public static Error InvalidOfferId =>
-        new(OrderCodes.InvalidOfferId, ErrorType.Validation, "Invalid offer id");
+        new(OrderCodes.InvalidOfferId, ErrorType.Validation, "The offer ID is invalid");
 
     public static Error InvalidCustomerId =>
-        new(OrderCodes.InvalidCustomerId, ErrorType.Validation, "Invalid customer id");
+        new(OrderCodes.InvalidCustomerId, ErrorType.Validation, "The customer ID is invalid");
 
     public static Error InvalidBoosterId =>
-        new(OrderCodes.InvalidBoosterId, ErrorType.Validation, "Invalid booster id");
+        new(OrderCodes.InvalidBoosterId, ErrorType.Validation, "The booster ID is invalid");
 
     public static Error InvalidAgreedPrice =>
-        new(OrderCodes.InvalidAgreedPrice, ErrorType.Validation, "Invalid agreed price");
+        new(OrderCodes.InvalidAgreedPrice, ErrorType.Validation, "The agreed price is invalid");
 
     public static Error InvalidMaxCompletionDuration =>
         new(
             OrderCodes.InvalidMaxCompletionDuration,
             ErrorType.Validation,
-            "Invalid maximum completion duration");
+            "The maximum completion duration is invalid");
 
     public static Error InvalidStatusTransition =>
-        new(OrderCodes.InvalidStatusTransition, ErrorType.Conflict, "Invalid order status transition");
+        new(OrderCodes.InvalidStatusTransition, ErrorType.Conflict, "The order status transition is not allowed");
     
     public static Error NotFound =>
-        new(OrderCodes.NotFound, ErrorType.NotFound, "Order not found");
+        new(OrderCodes.NotFound, ErrorType.NotFound, "The order was not found");
     
     public static Error NotOrderBooster =>
-        new(OrderCodes.NotOrderBooster, ErrorType.Conflict, "Order is not a booster order");
+        new(OrderCodes.NotOrderBooster, ErrorType.Conflict, "The order does not belong to the booster");
     
     public static Error NotOrderCustomer =>
-        new(OrderCodes.NotOrderCustomer, ErrorType.Conflict, "Order is not a customer order");
+        new(OrderCodes.NotOrderCustomer, ErrorType.Conflict, "The order does not belong to the customer");
 
-    public static Error NotFoundConfirmation =>
-        new(OrderCodes.NotFoundConfirmation, ErrorType.NotFound, "Order confirmation not found");
-    
     public static Error DisputeNotFound =>
         new(
             OrderCodes.DisputeNotFound,
             ErrorType.NotFound,
-            "Order dispute was not found");
+            "The order dispute was not found");
 
     public static Error InvalidOrderId =>
         new(
             OrderCodes.InvalidOrderId,
             ErrorType.Validation,
-            "Invalid order ID");
+            "The order ID is invalid");
 
     public static Error InvalidInitiatedByAccountId =>
         new(
             OrderCodes.InvalidInitiatedByAccountId,
             ErrorType.Validation,
-            "Invalid initiating account ID");
+            "The initiating account ID is invalid");
 
     public static Error InvalidReason =>
         new(
             OrderCodes.InvalidReason,
             ErrorType.Validation,
-            "Dispute reason is required");
+            "The dispute reason is required");
 
     public static Error InvalidAdminAccountId =>
         new(
             OrderCodes.InvalidAdminAccountId,
             ErrorType.Validation,
-            "Invalid admin account ID");
+            "The admin account ID is invalid");
 
     public static Error InvalidResolution =>
         new(
             OrderCodes.InvalidResolution,
             ErrorType.Validation,
-            "Invalid dispute resolution");
+            "The dispute resolution is invalid");
 
     public static Error AlreadyResolved =>
         new(
             OrderCodes.AlreadyResolved,
             ErrorType.Conflict,
-            "Dispute has already been resolved");
+            "The dispute has already been resolved");
     
     public static Error ConfirmationNotFound =>
         new(
             OrderCodes.ConfirmationNotFound,
             ErrorType.NotFound,
-            "Order confirmation was not found");
+            "The order confirmation was not found");
     
     public static Error BoosterAlreadyConfirmed =>
         new(
             OrderCodes.BoosterAlreadyConfirmed,
             ErrorType.Conflict,
-            "Booster has already confirmed order completion");
+            "The booster has already confirmed order completion");
 
     public static Error CustomerAlreadyConfirmed =>
         new(
             OrderCodes.CustomerAlreadyConfirmed,
             ErrorType.Conflict,
-            "Customer has already confirmed order completion");
+            "The customer has already confirmed order completion");
 }

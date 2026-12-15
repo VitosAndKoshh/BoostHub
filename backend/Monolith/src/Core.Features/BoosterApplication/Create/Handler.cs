@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Booster;
 using Core.Features.Services;
@@ -11,18 +10,15 @@ public sealed class Handler
 {
     private readonly CurrentUserService _currentUserService;
     private readonly IBoosterApplicationRepository _boosterApplicationRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<Handler> _logger;
     
     public Handler(
         CurrentUserService currentUserService,
         IBoosterApplicationRepository boosterApplicationRepository,
-        IUnitOfWork unitOfWork,
         ILogger<Handler> logger)
     {
         _currentUserService = currentUserService;
         _boosterApplicationRepository = boosterApplicationRepository;
-        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -42,7 +38,6 @@ public sealed class Handler
         var application = BoosterApplicationEntity.Create(booster.Id);
         await _boosterApplicationRepository.AddAsync(application, cancellationToken);
         
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

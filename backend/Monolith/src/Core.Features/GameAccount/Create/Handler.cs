@@ -1,10 +1,8 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Account;
 using Core.Domain.Game;
 using Core.Domain.GameAccount;
-using Core.Domain.ValueObjects;
 using Core.Domain.ValueObjects.Rating;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
@@ -17,7 +15,6 @@ public sealed class Handler
     private readonly IGameAccountRepository _gameAccountRepository;
     private readonly IGameRepository _gameRepository;
     private readonly CurrentUserService _currentUserService;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<Handler> _logger;
     
     public Handler(
@@ -25,14 +22,12 @@ public sealed class Handler
         IGameAccountRepository gameAccountRepository,
         CurrentUserService currentUserService,
         IGameRepository gameRepository,
-        IUnitOfWork unitOfWork,
         ILogger<Handler> logger)
     {
         _gamePlatformAccountRepository = gamePlatformAccountRepository;
         _gameAccountRepository = gameAccountRepository;
         _currentUserService = currentUserService;
         _gameRepository = gameRepository;
-        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -59,7 +54,7 @@ public sealed class Handler
                 currentAccount.Id,
                 platformAccount.Id);
 
-            return AccountErrors.NotOwned;
+            return AccountErrors.GamePlatformAccountNotOwned;
         }
 
         var game = await _gameRepository.GetByIdAsync(command.GameId, cancellationToken);
@@ -81,8 +76,6 @@ public sealed class Handler
         var gameAccount = GameAccountEntity.Create(command.PlatformAccountId, command.GameId, rating);
         
         await _gameAccountRepository.AddAsync(gameAccount, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        
         return ResultBase.Success();
     }
 }

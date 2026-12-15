@@ -13,6 +13,6 @@ public sealed class Validator : AbstractValidator<Command>
         
         RuleFor(x => x.GamePlatformId)
             .NotEmpty()
-            .WithMessage("Invalid game platform id").WithErrorCode(AccountCodes.InvalidPlatformId.Value);
+            .WithMessage("Invalid game platform id").WithErrorCode(AccountCodes.InvalidGamePlatformId.Value);
     }
 }

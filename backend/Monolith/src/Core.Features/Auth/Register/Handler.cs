@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
 using Core.Domain.Account;
@@ -20,7 +19,6 @@ public sealed class Handler
     private readonly IWalletRepository _walletRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtProvider _jwtProvider;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<Handler> _logger;
     public Handler(IUserRepository userRepository,
         IRoleRepository roleRepository,
@@ -29,7 +27,6 @@ public sealed class Handler
         IWalletRepository walletRepository,
         IPasswordHasher passwordHasher,
         IJwtProvider jwtProvider,
-        IUnitOfWork unitOfWork,
         ILogger<Handler> logger)
     {
         _userRepository = userRepository;
@@ -39,7 +36,6 @@ public sealed class Handler
         _walletRepository = walletRepository;
         _passwordHasher = passwordHasher;
         _jwtProvider = jwtProvider;
-        _unitOfWork = unitOfWork;
         _logger = logger;   
     }
     
@@ -81,13 +77,10 @@ public sealed class Handler
         var customer = CustomerEntity.Create(account.Id, Nickname.Create("Empty"));
         var wallet = WalletEntity.Create(account.Id);
 
-        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-        {
-            await _userRepository.AddAsync(user, ct);
-            await _accountRepository.AddAsync(account, ct);
-            await _customerRepository.AddAsync(customer, ct);
-            await _walletRepository.AddAsync(wallet, ct);
-        }, cancellationToken);
+        await _userRepository.AddAsync(user, cancellationToken);
+        await _accountRepository.AddAsync(account, cancellationToken);
+        await _customerRepository.AddAsync(customer, cancellationToken);
+        await _walletRepository.AddAsync(wallet, cancellationToken);
 
         var token = _jwtProvider.Generate(user.Id, [role.Name]);
         var result = new Result(token);

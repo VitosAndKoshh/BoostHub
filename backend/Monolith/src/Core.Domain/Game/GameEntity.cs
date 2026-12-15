@@ -2,7 +2,7 @@ using Core.Domain.Abstractions;
 
 namespace Core.Domain.Game;
 
-public sealed class GameEntity : EntityBase<Guid>
+public sealed class GameEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private GameEntity()

@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
 using Core.Domain.Abstractions;
@@ -18,7 +17,6 @@ public sealed class Handler
     private readonly IRoleRepository _roleRepository;
     private readonly IBoosterRepository _boosterRepository;
     private readonly IBoosterApplicationRepository _applicationRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IUserContext _userContext;
     private readonly ILogger<Handler> _logger;
 
@@ -28,7 +26,6 @@ public sealed class Handler
         IRoleRepository roleRepository,
         IBoosterRepository boosterRepository,
         IBoosterApplicationRepository applicationRepository,
-        IUnitOfWork unitOfWork,
         IUserContext userContext,
         ILogger<Handler> logger)
     {
@@ -37,7 +34,6 @@ public sealed class Handler
         _roleRepository = roleRepository;
         _boosterRepository = boosterRepository;
         _applicationRepository = applicationRepository;
-        _unitOfWork = unitOfWork;
         _userContext = userContext;
         _logger = logger;
     }
@@ -102,13 +98,10 @@ public sealed class Handler
         var booster = BoosterEntity.Create(account.Id, nickname, discordNickname);
         var application = BoosterApplicationEntity.Create(booster.Id);
 
-        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-        {
-            await _boosterRepository.AddAsync(booster, ct);
-            await _applicationRepository.AddAsync(application, ct);
+        await _boosterRepository.AddAsync(booster, cancellationToken);
+        await _applicationRepository.AddAsync(application, cancellationToken);
 
-            user.AddRole(role.Id);
-        }, cancellationToken);
+        user.AddRole(role.Id);
 
         _logger.LogInformation(
             "Booster and initial application created. UserId {UserId}, AccountId {AccountId}, BoosterId {BoosterId}, ApplicationId {ApplicationId}",

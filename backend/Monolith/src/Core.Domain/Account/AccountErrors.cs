@@ -4,54 +4,53 @@ namespace Core.Domain.Account;
 
 public static class AccountErrors
 {
-    public static Error InvalidIdentityId =>
-        new (AccountCodes.InvalidIdentityId, ErrorType.Validation, "Invalid identity id");
-    
-    public static Error InvalidAccountId =>
-            new (AccountCodes.InvalidAccountId, ErrorType.Validation, "Invalid account id");
+    // Account
+    public static Error IdentityAlreadyExists =>
+            new (AccountCodes.IdentityAlreadyExists, ErrorType.Conflict, "The identity already exists");
 
-    public static Error IdentityAlreadyExist =>
-            new (AccountCodes.IdentityAlreadyExist, ErrorType.Conflict, "Identity already exist");
-
-    public static Error GamePlatformAccountAlreadyExist =>
-            new (AccountCodes.GamePlatformAccountAlreadyExist, ErrorType.Conflict, "Game platform account already exist");
+    public static Error GamePlatformAccountAlreadyExists =>
+            new (AccountCodes.GamePlatformAccountAlreadyExists, ErrorType.Conflict, "The game platform account already exists");
 
     public static Error InvalidStatusTransition =>
-        new (AccountCodes.InvalidStatusTransition, ErrorType.Conflict, "Invalid account status transition");
+        new (AccountCodes.InvalidStatusTransition, ErrorType.Conflict, "The account status transition is not allowed");
 
     public static Error InvalidNickname =>
-        new (AccountCodes.InvalidNickname, ErrorType.Validation, "Invalid nickname");
-    
+        new (AccountCodes.InvalidNickname, ErrorType.Validation, "The nickname is invalid");
     public static Error InvalidIdentityProvider =>
-        new (AccountCodes.InvalidIdentityProvider, ErrorType.Validation, "Invalid identity provider");
+        new (AccountCodes.InvalidIdentityProvider, ErrorType.Validation, "The identity provider is invalid");
 
     public static Error NotFound =>
-        new (AccountCodes.NotFound, ErrorType.NotFound, "Account not found");
+        new (AccountCodes.NotFound, ErrorType.NotFound, "The account was not found");
 
     public static Error NotActive =>
-        new (AccountCodes.NotActive, ErrorType.Conflict, "Account is not active");
-    
+        new (AccountCodes.NotActive, ErrorType.Conflict, "The account is not active");
     public static Error Deactivated =>
-        new (AccountCodes.Deactivated, ErrorType.Conflict, "Account is deactivated");
-    
+        new (AccountCodes.Deactivated, ErrorType.Conflict, "The account is deactivated");
     public static Error Suspended =>
-        new (AccountCodes.Suspended, ErrorType.Conflict, "Account is suspended");
+        new (AccountCodes.Suspended, ErrorType.Conflict, "The account is suspended");
     
     public static Error Banned =>
-        new (AccountCodes.Banned, ErrorType.Conflict, "Account is banned");
+        new (AccountCodes.Banned, ErrorType.Conflict, "The account is banned");
     
-    public static Error InvalidPlatformId =>
-        new(AccountCodes.InvalidPlatformId, ErrorType.Validation, "Invalid game platform Id");
+    // Identity
+    public static Error InvalidIdentityId =>
+        new (AccountCodes.InvalidIdentityId, ErrorType.Validation, "The identity ID is invalid");
+    
+    public static Error InvalidAccountId =>
+            new (AccountCodes.InvalidAccountId, ErrorType.Validation, "The account ID is invalid");
+    
+    // Game platform account
+    public static Error InvalidGamePlatformId =>
+        new(AccountCodes.InvalidGamePlatformId, ErrorType.Validation, "The game platform ID is invalid");
 
-    public static Error InvalidPlatformAccountId =>
-        new(AccountCodes.InvalidPlatformAccountId, ErrorType.Validation, "Invalid platform user id");
+    public static Error InvalidGamePlatformAccountId =>
+        new(AccountCodes.InvalidGamePlatformAccountId, ErrorType.Validation, "The game platform account ID is invalid");
     
-    public static Error AlreadyExists =>
-        new(AccountCodes.AlreadyExists, ErrorType.Conflict, "Game platform account already exists");
+    
     
     public static Error GamePlatformAccountNotFound =>
-        new(AccountCodes.GamePlatformAccountNotFound, ErrorType.NotFound, "Game platform account not found");
+        new(AccountCodes.GamePlatformAccountNotFound, ErrorType.NotFound, "The game platform account was not found");
     
-    public static Error NotOwned =>
-        new(AccountCodes.NotOwned, ErrorType.Conflict, "Game platform account is not owned");
+    public static Error GamePlatformAccountNotOwned =>
+        new(AccountCodes.GamePlatformAccountNotOwned, ErrorType.Conflict, "The game platform account does not belong to this account");
 }

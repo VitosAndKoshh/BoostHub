@@ -4,6 +4,7 @@ namespace Core.Domain.Order;
 
 public sealed class OrderCodes
 {
+    // Order
     public static readonly ErrorCode InvalidOfferId = new("order.invalid-offer-id");
     public static readonly ErrorCode InvalidCustomerId = new("order.invalid-customer-id");
     public static readonly ErrorCode InvalidBoosterId = new("order.invalid-booster-id");
@@ -13,35 +14,36 @@ public sealed class OrderCodes
     public static readonly ErrorCode NotOrderBooster = new("order.not-order-booster");
     public static readonly ErrorCode NotOrderCustomer = new("order.not-order-customer");
     public static readonly ErrorCode NotFound = new("order.not-found");
-    public static readonly ErrorCode NotFoundConfirmation = new("order.not-found-confirmation"); 
     
+    // Order dispute
     public static readonly ErrorCode DisputeNotFound =
-        new("order-dispute.not-found");
+        new("order.dispute.not-found");
 
     public static readonly ErrorCode InvalidOrderId =
-        new("order-dispute.invalid-order-id");
+        new("order.dispute.invalid-order-id");
 
     public static readonly ErrorCode InvalidInitiatedByAccountId =
-        new("order-dispute.invalid-initiated-by-account-id");
+        new("order.dispute.invalid-initiated-by-account-id");
 
     public static readonly ErrorCode InvalidReason =
-        new("order-dispute.invalid-reason");
+        new("order.dispute.invalid-reason");
 
     public static readonly ErrorCode InvalidAdminAccountId =
-        new("order-dispute.invalid-admin-account-id");
+        new("order.dispute.invalid-admin-account-id");
 
     public static readonly ErrorCode InvalidResolution =
-        new("order-dispute.invalid-resolution");
+        new("order.dispute.invalid-resolution");
 
     public static readonly ErrorCode AlreadyResolved =
-        new("order-dispute.already-resolved");
+        new("order.dispute.already-resolved");
     
+    // Order confirmation
     public static readonly ErrorCode ConfirmationNotFound =
-        new("order-confirmation.not-found");
+        new("order.confirmation.not-found");
 
     public static readonly ErrorCode BoosterAlreadyConfirmed =
-        new("order-confirmation.booster-already-confirmed");
+        new("order.confirmation.booster-already-confirmed");
 
     public static readonly ErrorCode CustomerAlreadyConfirmed =
-        new("order-confirmation.customer-already-confirmed");
+        new("order.confirmation.customer-already-confirmed");
 }

@@ -2,7 +2,7 @@ using Core.Domain.Abstractions;
 
 namespace Core.Domain.RatingUnit;
 
-public sealed class RatingUnitEntity : EntityBase<Guid>
+public sealed class RatingUnitEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private RatingUnitEntity(){}

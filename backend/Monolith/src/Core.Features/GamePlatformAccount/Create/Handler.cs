@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Account;
 using Core.Domain.GamePlatform;
@@ -10,20 +9,17 @@ namespace Core.Features.GamePlatformAccount.Create;
 
 public sealed class Handler
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IGamePlatformRepository _gamePlatformRepository;
     private readonly IGamePlatformAccountRepository _gamePlatformAccountRepository;
     private readonly CurrentUserService _currentUserService;
     private readonly ILogger<Handler> _logger;
 
     public Handler(
-        IUnitOfWork unitOfWork,
         IGamePlatformRepository gamePlatformRepository,
         IGamePlatformAccountRepository gamePlatformAccountRepository,
         CurrentUserService currentUserService,
         ILogger<Handler> logger)
     {
-        _unitOfWork = unitOfWork;
         _gamePlatformRepository = gamePlatformRepository;
         _gamePlatformAccountRepository = gamePlatformAccountRepository;
         _currentUserService = currentUserService;
@@ -54,7 +50,7 @@ public sealed class Handler
         {
             _logger.LogWarning("GamePlatformAccount already exists. AccountId: {AccountId}, GamePlatformId: {GamePlatformId}, PlatformAccountId: {PlatformAccountId}",
                 accountId, command.GamePlatformId, command.PlatformAccountId);
-            return AccountErrors.AlreadyExists;
+            return AccountErrors.GamePlatformAccountAlreadyExists;
         }
         
         var gamePlatformAccount = GamePlatformAccountEntity.Create(
@@ -64,7 +60,6 @@ public sealed class Handler
         );
         
         await _gamePlatformAccountRepository.AddAsync(gamePlatformAccount, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

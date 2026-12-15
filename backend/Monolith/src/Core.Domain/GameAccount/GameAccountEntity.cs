@@ -4,7 +4,7 @@ using Core.Domain.ValueObjects.Rating;
 
 namespace Core.Domain.GameAccount;
 
-public sealed class GameAccountEntity : EntityBase<Guid>
+public sealed class GameAccountEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private GameAccountEntity(){}

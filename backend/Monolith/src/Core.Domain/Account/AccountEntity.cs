@@ -70,7 +70,7 @@ public sealed class AccountEntity : AggregateRootBase<Guid>
         ArgumentNullException.ThrowIfNull(identity);
 
         if (_identities.Any(i => Equals(i.IdentityProvider, identity.IdentityProvider)))
-            throw new DomainException(AccountErrors.IdentityAlreadyExist);
+            throw new DomainException(AccountErrors.IdentityAlreadyExists);
         
         _identities.Add(identity);
     }
@@ -78,7 +78,7 @@ public sealed class AccountEntity : AggregateRootBase<Guid>
     public void AddGamePlatformAccount(GamePlatformAccountEntity gamePlatformAccount)
     {
         if (_gamePlatformAccounts.Any(gpa => Equals(gpa.PlatformAccountId, gamePlatformAccount.PlatformAccountId)))
-            throw new DomainException(AccountErrors.GamePlatformAccountAlreadyExist);
+            throw new DomainException(AccountErrors.GamePlatformAccountAlreadyExists);
 
         _gamePlatformAccounts.Add(gamePlatformAccount);
     }

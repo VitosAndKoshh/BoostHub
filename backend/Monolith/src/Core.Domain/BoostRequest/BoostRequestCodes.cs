@@ -13,6 +13,6 @@ public sealed class BoostRequestCodes
     public static readonly ErrorCode RequestAlreadyClosed = new("boost-request.already-closed");
     public static readonly ErrorCode RequestAlreadyCancelled = new("boost-request.already-cancelled");
     public static readonly ErrorCode InvalidStatus = new("boost-request.invalid-status");
-    public static readonly ErrorCode GameNotFound = new("boost-request.game-not-found");
+    public static readonly ErrorCode GameNotFound = new("boost-request.game.not-found");
     public static readonly ErrorCode NotFound = new("boost-request.not-found");
 }

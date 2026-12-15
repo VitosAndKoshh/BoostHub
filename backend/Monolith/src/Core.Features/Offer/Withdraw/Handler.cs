@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Offer;
 using Core.Features.Services;
@@ -9,16 +8,13 @@ namespace Core.Features.Offer.Withdraw;
 public sealed class Handler
 {
     private readonly IOfferRepository _offerRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly CurrentUserService _currentUserService;
     
     public Handler(
         IOfferRepository offerRepository,
-        IUnitOfWork unitOfWork,
         CurrentUserService currentUserService)
     {
         _offerRepository = offerRepository;
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
@@ -39,8 +35,6 @@ public sealed class Handler
             return OfferErrors.NotAvailableForBooster;
 
         offer.Withdraw();
-        
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

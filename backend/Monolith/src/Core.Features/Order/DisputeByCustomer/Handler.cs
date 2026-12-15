@@ -1,5 +1,4 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Domain.Order;
 using Core.Features.Services;
@@ -11,18 +10,15 @@ public sealed class Handler
     private readonly CurrentUserService _currentUserService;
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderDisputingRepository _orderDisputingRepository;
-    private readonly IUnitOfWork _unitOfWork;
 
     public Handler(
         CurrentUserService currentUserService,
         IOrderRepository orderRepository,
-        IOrderDisputingRepository orderDisputingRepository,
-        IUnitOfWork unitOfWork)
+        IOrderDisputingRepository orderDisputingRepository)
     {
         _currentUserService = currentUserService;
         _orderRepository = orderRepository;
         _orderDisputingRepository = orderDisputingRepository;
-        _unitOfWork = unitOfWork;
     }
     
     public async Task<ResultBase> Handle(Command command, CancellationToken cancellationToken)
@@ -52,8 +48,6 @@ public sealed class Handler
             command.Reason);
 
         await _orderDisputingRepository.AddAsync(dispute, cancellationToken);
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

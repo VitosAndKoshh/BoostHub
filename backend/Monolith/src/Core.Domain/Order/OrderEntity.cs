@@ -3,7 +3,7 @@ using Core.Domain.ValueObjects;
 
 namespace Core.Domain.Order;
 
-public sealed class OrderEntity : EntityBase<Guid>
+public sealed class OrderEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private OrderEntity()

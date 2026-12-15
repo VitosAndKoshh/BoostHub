@@ -5,32 +5,32 @@ namespace Core.Domain.User;
 public static class UserErrors
 {
     public static Error InvalidEmail =>
-        new (UserCodes.InvalidEmail, ErrorType.Validation, "Invalid email.");
+        new (UserCodes.InvalidEmail, ErrorType.Validation, "The email is invalid");
 
     public static Error InvalidPassword =>
-        new (UserCodes.InvalidPassword, ErrorType.Validation, "Invalid password.");
+        new (UserCodes.InvalidPassword, ErrorType.Validation, "The password is invalid");
 
     public static Error InvalidPasswordValidation =>
-        new (UserCodes.InvalidPasswordValidation, ErrorType.Validation, "Invalid password validation.");
+        new (UserCodes.InvalidPasswordValidation, ErrorType.Validation, "The password confirmation is invalid");
 
     public static Error InvalidRole =>
-        new (UserCodes.InvalidRole, ErrorType.Validation, "Invalid role.");
+        new (UserCodes.InvalidRole, ErrorType.Validation, "The role is invalid");
 
     public static Error NotFound =>
-        new (UserCodes.NotFound, ErrorType.NotFound, "Not found.");
+        new (UserCodes.NotFound, ErrorType.NotFound, "The user was not found");
 
     public static Error RoleNotFound =>
-        new (UserCodes.RoleNotFound, ErrorType.NotFound, "Role not found.");
+        new (UserCodes.RoleNotFound, ErrorType.NotFound, "The role was not found");
 
     public static Error AlreadyExists =>
-        new (UserCodes.AlreadyExists, ErrorType.Conflict, "Already exists.");
+        new (UserCodes.AlreadyExists, ErrorType.Conflict, "The user already exists");
     
     public static Error InvalidUserId =>
-        new(UserCodes.InvalidUserId, ErrorType.Validation, "Invalid user id");
+        new(UserCodes.InvalidUserId, ErrorType.Validation, "The user ID is invalid");
 
     public static Error InvalidRoleId =>
-        new(UserCodes.InvalidRoleId, ErrorType.Validation, "Invalid role id");
+        new(UserCodes.InvalidRoleId, ErrorType.Validation, "The role ID is invalid");
 
     public static Error RoleAlreadyAssigned =>
-        new(UserCodes.RoleAlreadyAssigned, ErrorType.Conflict, "Role already assigned");
+        new(UserCodes.RoleAlreadyAssigned, ErrorType.Conflict, "The role is already assigned");
 }

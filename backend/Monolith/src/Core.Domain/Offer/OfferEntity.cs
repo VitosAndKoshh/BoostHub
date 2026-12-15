@@ -3,7 +3,7 @@ using Core.Domain.ValueObjects;
 
 namespace Core.Domain.Offer;
 
-public sealed class OfferEntity : EntityBase<Guid>
+public sealed class OfferEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private OfferEntity()

@@ -26,7 +26,7 @@ public class BoosterService
         if (!hasActiveApplication)
         {
             _logger.LogWarning("Booster has no active approved application. BoosterId: {BoosterId}", boosterId);
-            return BoosterErrors.HaventApprovedBoostApplication;
+            return BoosterErrors.HaveNotApprovedBoostApplication;
         }
 
         return ResultBase.Success();

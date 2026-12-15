@@ -3,7 +3,7 @@ using Core.Domain.Account;
 
 namespace Core.Domain.Role;
 
-public sealed class RoleEntity : EntityBase<Guid>
+public sealed class RoleEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private RoleEntity(){}

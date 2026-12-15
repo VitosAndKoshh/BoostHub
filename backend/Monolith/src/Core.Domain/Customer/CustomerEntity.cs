@@ -4,7 +4,7 @@ using Core.Domain.ValueObjects;
 
 namespace Core.Domain.Customer;
 
-public sealed class CustomerEntity : EntityBase<Guid>
+public sealed class CustomerEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private CustomerEntity()

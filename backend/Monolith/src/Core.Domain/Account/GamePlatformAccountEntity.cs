@@ -33,10 +33,10 @@ public sealed class GamePlatformAccountEntity : EntityBase<Guid>
             throw new DomainException(AccountErrors.InvalidAccountId);
 
         if (gamePlatformId == Guid.Empty)
-            throw new DomainException(AccountErrors.InvalidPlatformId);
+            throw new DomainException(AccountErrors.InvalidGamePlatformId);
 
         if (string.IsNullOrWhiteSpace(platformAccountId))
-            throw new DomainException(AccountErrors.InvalidPlatformAccountId);
+            throw new DomainException(AccountErrors.InvalidGamePlatformAccountId);
 
         return new GamePlatformAccountEntity(accountId, gamePlatformId, platformAccountId.Trim());
     }

@@ -5,14 +5,14 @@ namespace Core.Domain.ValueObjects.Rating;
 public static class RatingErrors
 {
     public static Error InvalidUnit =>
-        new(RatingCodes.InvalidUnit, ErrorType.Validation, "Invalid rating unit");
+        new(RatingCodes.InvalidUnit, ErrorType.Validation, "The rating unit is invalid");
     
     public static Error InvalidValue =>
-        new(RatingCodes.InvalidValue, ErrorType.Validation, "Invalid rating value");
+        new(RatingCodes.InvalidValue, ErrorType.Validation, "The rating value is invalid");
     
     public static Error InvalidRange =>
-        new(RatingCodes.InvalidRange, ErrorType.Validation, "Invalid rating range");
+        new(RatingCodes.InvalidRange, ErrorType.Validation, "The rating range is invalid");
     
     public static Error MismatchedUnits =>
-        new(RatingCodes.MismatchedUnits, ErrorType.Validation, "Mismatched rating units");
+        new(RatingCodes.MismatchedUnits, ErrorType.Validation, "The rating units do not match");
 }

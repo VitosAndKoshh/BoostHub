@@ -4,7 +4,7 @@ using Core.Domain.ValueObjects.Rating;
 
 namespace Core.Domain.BoostRequest;
 
-public sealed class BoostRequestEntity : EntityBase<Guid>
+public sealed class BoostRequestEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private BoostRequestEntity()

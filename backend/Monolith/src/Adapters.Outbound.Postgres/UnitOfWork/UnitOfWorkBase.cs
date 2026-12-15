@@ -1,7 +1,5 @@
 using Adapters.Outbound.Postgres.DbContext;
-using Core.Abstractions.AggregateRoot;
 using Core.Application.Ports.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 namespace Adapters.Outbound.Postgres.UnitOfWork;
 
@@ -23,60 +21,6 @@ public class UnitOfWorkBase : IUnitOfWork
     {
         //await DispatchDomainEventsAsync(cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
-    {
-        var strategy = _dbContext.Database.CreateExecutionStrategy();
-
-        await strategy.ExecuteAsync(async () =>
-        {
-            if (_dbContext.Database.CurrentTransaction != null)
-            {
-                await action(cancellationToken);
-                return;
-            }
-
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                await action(cancellationToken);
-                await SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-        });
-    }
-
-    public async Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken)
-    {
-        var strategy = _dbContext.Database.CreateExecutionStrategy();
-
-        return await strategy.ExecuteAsync(async () =>
-        {
-            if (_dbContext.Database.CurrentTransaction != null)
-            {
-                return await action(cancellationToken);
-            }
-
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                var res = await action(cancellationToken);
-                await SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return res;
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-        });
     }
     
     // private async Task DispatchDomainEventsAsync(

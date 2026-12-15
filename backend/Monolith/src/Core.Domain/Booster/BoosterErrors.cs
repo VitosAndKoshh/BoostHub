@@ -4,58 +4,60 @@ namespace Core.Domain.Booster;
 
 public static class BoosterErrors
 {
+    // Booster
     public static Error InvalidAccountId =>
-        new (BoosterCodes.InvalidAccountId, ErrorType.Validation, "Invalid account id");
+        new (BoosterCodes.InvalidAccountId, ErrorType.Validation, "The account ID is invalid");
     
     public static Error InvalidStatus =>
-        new (BoosterCodes.InvalidStatus, ErrorType.Validation, "Invalid status");
+        new (BoosterCodes.InvalidStatus, ErrorType.Validation, "The booster status is invalid");
 
     public static Error InvalidStatusTransition =>
-        new (BoosterCodes.InvalidStatusTransition, ErrorType.Conflict, "Invalid booster status transition");
+        new (BoosterCodes.InvalidStatusTransition, ErrorType.Conflict, "The booster status transition is not allowed");
     
     public static Error InvalidDiscordNickname =>
-        new (BoosterCodes.InvalidDiscordNickname, ErrorType.Validation, "Invalid discord nickname");
+        new (BoosterCodes.InvalidDiscordNickname, ErrorType.Validation, "The Discord nickname is invalid");
 
     public static Error AlreadyExists =>
-        new (BoosterCodes.AlreadyExists, ErrorType.Conflict, "Booster already exists for account");
+        new (BoosterCodes.AlreadyExists, ErrorType.Conflict, "The booster already exists for the account");
 
-    public static Error HaventApprovedBoostApplication =>
+    public static Error HaveNotApprovedBoostApplication =>
         new(BoosterCodes.HaveNotApprovedBoostApplication, ErrorType.Conflict,
-            "Booster hasn't approved boost application");
+            "The booster has not approved the boost application");
     
     public static Error NotFound =>
-        new (BoosterCodes.NotFound, ErrorType.NotFound, "Booster not found");
+        new (BoosterCodes.NotFound, ErrorType.NotFound, "The booster was not found");
     
     public static Error NotActive =>
-        new (BoosterCodes.NotActive, ErrorType.Conflict, "Booster is not active");
+        new (BoosterCodes.NotActive, ErrorType.Conflict, "The booster is not active");
     
     public static Error Deactivated =>
-        new (BoosterCodes.Deactivated, ErrorType.Conflict, "Booster is deactivated");
+        new (BoosterCodes.Deactivated, ErrorType.Conflict, "The booster is deactivated");
     
     public static Error Suspended =>
-        new (BoosterCodes.Suspended, ErrorType.Conflict, "Booster is suspended");
+        new (BoosterCodes.Suspended, ErrorType.Conflict, "The booster is suspended");
     
     public static Error Banned =>
-        new (BoosterCodes.Banned, ErrorType.Conflict, "Booster is banned");
+        new (BoosterCodes.Banned, ErrorType.Conflict, "The booster is banned");
     
+    // Booster application
     public static Error InvalidBoosterId =>
-        new(BoosterCodes.InvalidBoosterId, ErrorType.Validation, "Invalid booster id");
+        new(BoosterCodes.InvalidBoosterId, ErrorType.Validation, "The booster ID is invalid");
 
     public static Error InvalidReviewerUserId =>
-        new(BoosterCodes.InvalidReviewerUserId, ErrorType.Validation, "Invalid reviewer user id");
+        new(BoosterCodes.InvalidReviewerUserId, ErrorType.Validation, "The reviewer user ID is invalid");
 
     public static Error InvalidRejectionReason =>
-        new(BoosterCodes.InvalidRejectionReason, ErrorType.Validation, "Invalid rejection reason");
+        new(BoosterCodes.InvalidRejectionReason, ErrorType.Validation, "The rejection reason is invalid");
     
     public static Error LimitReached =>
-        new(BoosterCodes.LimitReached, ErrorType.Conflict, "Booster application rejected limit reached");
+        new(BoosterCodes.LimitReached, ErrorType.Conflict, "The booster application limit has been reached");
 
     public static Error AlreadyReviewed =>
-        new(BoosterCodes.AlreadyReviewed, ErrorType.Conflict, "Booster application has already been reviewed");
+        new(BoosterCodes.AlreadyReviewed, ErrorType.Conflict, "The booster application has already been reviewed");
     
     public static Error ApplicationAlreadyExists =>
-        new(BoosterCodes.AlreadyExists, ErrorType.Conflict, "Booster application already exists");
+        new(BoosterCodes.ApplicationAlreadyExists, ErrorType.Conflict, "The booster application already exists");
     
     public static Error ApplicationNotFound =>
-        new(BoosterCodes.NotFound, ErrorType.NotFound, "Booster application not found");
+        new(BoosterCodes.ApplicationNotFound, ErrorType.NotFound, "The booster application was not found");
 }

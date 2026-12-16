@@ -1,6 +1,6 @@
 using Adapters.Outbound.Postgres.DbContext;
-using Core.Domain.Entities;
-using Core.Domain.Enums;
+using Core.Domain.Account;
+using Core.Domain.Role;
 using Microsoft.EntityFrameworkCore;
 
 namespace Adapters.Outbound.Postgres.Seeders;

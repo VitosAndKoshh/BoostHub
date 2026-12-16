@@ -1,8 +1,6 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.Game;
+using Core.Domain.Game;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Game.Create;
@@ -10,16 +8,13 @@ namespace Core.Features.Game.Create;
 public sealed class Handler
 {
     private readonly IGameRepository _gameRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<Handler> _logger;
 
     public Handler(
         IGameRepository gameRepository,
-        IUnitOfWork unitOfWork,
         ILogger<Handler> logger)
     {
         _gameRepository = gameRepository;
-        _unitOfWork = unitOfWork;
         _logger = logger;   
     }
 
@@ -37,10 +32,7 @@ public sealed class Handler
         
         var game = GameEntity.Create(code, name, command.UnitId);
 
-        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-        {
-            await _gameRepository.AddAsync(game, ct);
-        }, cancellationToken);
+        await _gameRepository.AddAsync(game, cancellationToken);
         
         return ResultBase.Success();
     }

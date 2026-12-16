@@ -1,4 +1,4 @@
-using Core.Domain.Entities;
+using Core.Domain.Wallet;
 
 namespace Core.Application.Ports.Persistence.Repositories;
 

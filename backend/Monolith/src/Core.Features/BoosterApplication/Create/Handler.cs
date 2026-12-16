@@ -1,8 +1,6 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.BoosterApplication;
+using Core.Domain.Booster;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
 
@@ -12,18 +10,15 @@ public sealed class Handler
 {
     private readonly CurrentUserService _currentUserService;
     private readonly IBoosterApplicationRepository _boosterApplicationRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<Handler> _logger;
     
     public Handler(
         CurrentUserService currentUserService,
         IBoosterApplicationRepository boosterApplicationRepository,
-        IUnitOfWork unitOfWork,
         ILogger<Handler> logger)
     {
         _currentUserService = currentUserService;
         _boosterApplicationRepository = boosterApplicationRepository;
-        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -37,13 +32,12 @@ public sealed class Handler
         if (hasActiveApplication)
         {
             _logger.LogWarning("Booster application already exists for BoosterId {BoosterId}", booster.Id);
-            return BoosterApplicationErrors.AlreadyExists;
+            return BoosterErrors.ApplicationAlreadyExists;
         }
         
         var application = BoosterApplicationEntity.Create(booster.Id);
         await _boosterApplicationRepository.AddAsync(application, cancellationToken);
         
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

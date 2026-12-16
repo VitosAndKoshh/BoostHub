@@ -1,5 +1,5 @@
-using Core.Domain.Enums;
+using Core.Domain.Order;
 
 namespace Core.Features.Admin.ResolveDispute;
 
-public sealed record Command(Guid OrderId, DisputeResolution Resolution);
+public sealed record Command(Guid OrderId, OrderDisputeResolution Resolution);

@@ -1,5 +1,6 @@
 
-using Core.Domain.Entities;
+using Core.Domain.Account;
+using Core.Domain.Order;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

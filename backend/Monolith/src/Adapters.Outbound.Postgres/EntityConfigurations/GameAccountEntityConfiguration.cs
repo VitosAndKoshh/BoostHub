@@ -1,4 +1,7 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
+using Core.Domain.Game;
+using Core.Domain.GameAccount;
+using Core.Domain.RatingUnit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

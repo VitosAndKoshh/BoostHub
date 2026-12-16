@@ -1,4 +1,4 @@
-using Core.Domain.Errors.Game;
+using Core.Domain.Game;
 using FluentValidation;
 
 namespace Core.Features.Game.Create;

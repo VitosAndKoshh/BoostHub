@@ -22,7 +22,7 @@ namespace Migrations.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Core.Domain.Entities.AccountEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.AccountEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -46,7 +46,7 @@ namespace Migrations.Migrations
                     b.ToTable("accounts", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.AccountIdentityEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.AccountIdentityEntity", b =>
                 {
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid")
@@ -55,6 +55,10 @@ namespace Migrations.Migrations
                     b.Property<string>("IdentityId")
                         .HasColumnType("text")
                         .HasColumnName("identity_id");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("IdentityProvider")
                         .IsRequired()
@@ -69,7 +73,41 @@ namespace Migrations.Migrations
                     b.ToTable("account_identities", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostRequestEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.GamePlatformAccountEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("GamePlatformId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("game_platform_id");
+
+                    b.Property<string>("PlatformAccountId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("platform_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("AccountId", "Id");
+
+                    b.HasIndex("AccountEntityId");
+
+                    b.HasIndex("GamePlatformId", "PlatformAccountId")
+                        .IsUnique();
+
+                    b.ToTable("game_platform_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Core.Domain.BoostRequest.BoostRequestEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -106,7 +144,7 @@ namespace Migrations.Migrations
                     b.ToTable("boost_requests", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostSessionEntity", b =>
+            modelBuilder.Entity("Core.Domain.BoostSession.BoostSessionEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -128,7 +166,7 @@ namespace Migrations.Migrations
                     b.ToTable("boost_sessions", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostSnapshotEntity", b =>
+            modelBuilder.Entity("Core.Domain.BoostSession.BoostSnapshotEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -149,7 +187,7 @@ namespace Migrations.Migrations
                     b.ToTable("boost_snapshots", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoosterApplicationEntity", b =>
+            modelBuilder.Entity("Core.Domain.Booster.BoosterApplicationEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -195,7 +233,7 @@ namespace Migrations.Migrations
                     b.ToTable("booster_applications", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoosterEntity", b =>
+            modelBuilder.Entity("Core.Domain.Booster.BoosterEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -226,7 +264,7 @@ namespace Migrations.Migrations
                     b.ToTable("boosters", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.CustomerEntity", b =>
+            modelBuilder.Entity("Core.Domain.Customer.CustomerEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -257,35 +295,7 @@ namespace Migrations.Migrations
                     b.ToTable("customers", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.GameAccountEntity", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("GameId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("game_id");
-
-                    b.Property<Guid>("GamePlatformAccountId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("game_platform_account_id");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GamePlatformAccountId");
-
-                    b.HasIndex("GameId", "GamePlatformAccountId")
-                        .IsUnique();
-
-                    b.ToTable("game_accounts", (string)null);
-                });
-
-            modelBuilder.Entity("Core.Domain.Entities.GameEntity", b =>
+            modelBuilder.Entity("Core.Domain.Game.GameEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -315,41 +325,35 @@ namespace Migrations.Migrations
                     b.ToTable("games", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.GamePlatformAccountEntity", b =>
+            modelBuilder.Entity("Core.Domain.GameAccount.GameAccountEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid?>("AccountEntityId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("AccountId")
+                    b.Property<Guid>("GameId")
                         .HasColumnType("uuid")
-                        .HasColumnName("account_id");
+                        .HasColumnName("game_id");
 
-                    b.Property<Guid>("GamePlatformId")
+                    b.Property<Guid>("GamePlatformAccountId")
                         .HasColumnType("uuid")
-                        .HasColumnName("game_platform_id");
+                        .HasColumnName("game_platform_account_id");
 
-                    b.Property<string>("PlatformAccountId")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("platform_account_id");
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("AccountId", "Id");
+                    b.HasIndex("GamePlatformAccountId");
 
-                    b.HasIndex("AccountEntityId");
-
-                    b.HasIndex("GamePlatformId", "PlatformAccountId")
+                    b.HasIndex("GameId", "GamePlatformAccountId")
                         .IsUnique();
 
-                    b.ToTable("game_platform_accounts", (string)null);
+                    b.ToTable("game_accounts", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.GamePlatformEntity", b =>
+            modelBuilder.Entity("Core.Domain.GamePlatform.GamePlatformEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -373,7 +377,7 @@ namespace Migrations.Migrations
                     b.ToTable("game_platforms", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OfferEntity", b =>
+            modelBuilder.Entity("Core.Domain.Offer.OfferEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -410,7 +414,7 @@ namespace Migrations.Migrations
                     b.ToTable("offers", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderConfirmationEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderConfirmationEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -440,7 +444,7 @@ namespace Migrations.Migrations
                     b.ToTable("order_confirmations", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderDisputeEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderDisputeEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -496,7 +500,7 @@ namespace Migrations.Migrations
                     b.ToTable("order_disputes", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -547,7 +551,7 @@ namespace Migrations.Migrations
                     b.ToTable("orders", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.PaymentEntity", b =>
+            modelBuilder.Entity("Core.Domain.Payment.PaymentEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -558,7 +562,7 @@ namespace Migrations.Migrations
                     b.ToTable("payments", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.PayoutEntity", b =>
+            modelBuilder.Entity("Core.Domain.Payout.PayoutEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -569,7 +573,7 @@ namespace Migrations.Migrations
                     b.ToTable("payouts", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.RatingUnitEntity", b =>
+            modelBuilder.Entity("Core.Domain.RatingUnit.RatingUnitEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -585,7 +589,7 @@ namespace Migrations.Migrations
                     b.ToTable("rating_units", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.RoleEntity", b =>
+            modelBuilder.Entity("Core.Domain.Role.RoleEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -604,7 +608,7 @@ namespace Migrations.Migrations
                     b.ToTable("roles", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserEntity", b =>
+            modelBuilder.Entity("Core.Domain.User.UserEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -632,7 +636,7 @@ namespace Migrations.Migrations
                     b.ToTable("users", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserRoleEntity", b =>
+            modelBuilder.Entity("Core.Domain.User.UserRoleEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -660,7 +664,7 @@ namespace Migrations.Migrations
                     b.ToTable("user_roles", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.WalletEntity", b =>
+            modelBuilder.Entity("Core.Domain.Wallet.WalletEntity", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -686,24 +690,43 @@ namespace Migrations.Migrations
                     b.ToTable("wallets", (string)null);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.AccountIdentityEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.AccountIdentityEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithMany("Identities")
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostRequestEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.GamePlatformAccountEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.CustomerEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
+                        .WithMany("GamePlatformAccounts")
+                        .HasForeignKey("AccountEntityId");
+
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Core.Domain.GamePlatform.GamePlatformEntity", null)
+                        .WithMany()
+                        .HasForeignKey("GamePlatformId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Core.Domain.BoostRequest.BoostRequestEntity", b =>
+                {
+                    b.HasOne("Core.Domain.Customer.CustomerEntity", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.GameEntity", null)
+                    b.HasOne("Core.Domain.Game.GameEntity", null)
                         .WithMany()
                         .HasForeignKey("GameId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -744,7 +767,7 @@ namespace Migrations.Migrations
                                 .HasForeignKey("BoostRequestEntityId");
                         });
 
-                    b.OwnsOne("Core.Domain.ValueObjects.RatingRange", "RatingRange", b1 =>
+                    b.OwnsOne("Core.Domain.ValueObjects.Rating.RatingRange", "RatingRange", b1 =>
                         {
                             b1.Property<Guid>("BoostRequestEntityId")
                                 .HasColumnType("uuid");
@@ -756,7 +779,7 @@ namespace Migrations.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("BoostRequestEntityId");
 
-                            b1.OwnsOne("Core.Domain.ValueObjects.RatingValue", "End", b2 =>
+                            b1.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "End", b2 =>
                                 {
                                     b2.Property<Guid>("RatingRangeBoostRequestEntityId")
                                         .HasColumnType("uuid");
@@ -778,14 +801,14 @@ namespace Migrations.Migrations
                                     b2.WithOwner()
                                         .HasForeignKey("RatingRangeBoostRequestEntityId");
 
-                                    b2.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                                    b2.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                         .WithMany()
                                         .HasForeignKey("UnitId")
                                         .OnDelete(DeleteBehavior.Restrict)
                                         .IsRequired();
                                 });
 
-                            b1.OwnsOne("Core.Domain.ValueObjects.RatingValue", "Start", b2 =>
+                            b1.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "Start", b2 =>
                                 {
                                     b2.Property<Guid>("RatingRangeBoostRequestEntityId")
                                         .HasColumnType("uuid");
@@ -807,7 +830,7 @@ namespace Migrations.Migrations
                                     b2.WithOwner()
                                         .HasForeignKey("RatingRangeBoostRequestEntityId");
 
-                                    b2.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                                    b2.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                         .WithMany()
                                         .HasForeignKey("UnitId")
                                         .OnDelete(DeleteBehavior.Restrict)
@@ -831,15 +854,15 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostSessionEntity", b =>
+            modelBuilder.Entity("Core.Domain.BoostSession.BoostSessionEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.OrderEntity", null)
+                    b.HasOne("Core.Domain.Order.OrderEntity", null)
                         .WithOne()
-                        .HasForeignKey("Core.Domain.Entities.BoostSessionEntity", "OrderId")
+                        .HasForeignKey("Core.Domain.BoostSession.BoostSessionEntity", "OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("Core.Domain.ValueObjects.RatingRange", "RatingRange", b1 =>
+                    b.OwnsOne("Core.Domain.ValueObjects.Rating.RatingRange", "RatingRange", b1 =>
                         {
                             b1.Property<Guid>("BoostSessionEntityId")
                                 .HasColumnType("uuid");
@@ -851,7 +874,7 @@ namespace Migrations.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("BoostSessionEntityId");
 
-                            b1.OwnsOne("Core.Domain.ValueObjects.RatingValue", "End", b2 =>
+                            b1.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "End", b2 =>
                                 {
                                     b2.Property<Guid>("RatingRangeBoostSessionEntityId")
                                         .HasColumnType("uuid");
@@ -873,14 +896,14 @@ namespace Migrations.Migrations
                                     b2.WithOwner()
                                         .HasForeignKey("RatingRangeBoostSessionEntityId");
 
-                                    b2.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                                    b2.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                         .WithMany()
                                         .HasForeignKey("UnitId")
                                         .OnDelete(DeleteBehavior.Restrict)
                                         .IsRequired();
                                 });
 
-                            b1.OwnsOne("Core.Domain.ValueObjects.RatingValue", "Start", b2 =>
+                            b1.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "Start", b2 =>
                                 {
                                     b2.Property<Guid>("RatingRangeBoostSessionEntityId")
                                         .HasColumnType("uuid");
@@ -902,7 +925,7 @@ namespace Migrations.Migrations
                                     b2.WithOwner()
                                         .HasForeignKey("RatingRangeBoostSessionEntityId");
 
-                                    b2.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                                    b2.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                         .WithMany()
                                         .HasForeignKey("UnitId")
                                         .OnDelete(DeleteBehavior.Restrict)
@@ -920,15 +943,15 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoostSnapshotEntity", b =>
+            modelBuilder.Entity("Core.Domain.BoostSession.BoostSnapshotEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.BoostSessionEntity", null)
+                    b.HasOne("Core.Domain.BoostSession.BoostSessionEntity", null)
                         .WithMany()
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.OwnsOne("Core.Domain.ValueObjects.RatingValue", "Rating", b1 =>
+                    b.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "Rating", b1 =>
                         {
                             b1.Property<Guid>("BoostSnapshotEntityId")
                                 .HasColumnType("uuid");
@@ -950,7 +973,7 @@ namespace Migrations.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("BoostSnapshotEntityId");
 
-                            b1.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                            b1.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                 .WithMany()
                                 .HasForeignKey("UnitId")
                                 .OnDelete(DeleteBehavior.Cascade)
@@ -961,23 +984,23 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoosterApplicationEntity", b =>
+            modelBuilder.Entity("Core.Domain.Booster.BoosterApplicationEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.BoosterEntity", null)
+                    b.HasOne("Core.Domain.Booster.BoosterEntity", null)
                         .WithMany()
                         .HasForeignKey("BoosterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.UserEntity", null)
+                    b.HasOne("Core.Domain.User.UserEntity", null)
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.BoosterEntity", b =>
+            modelBuilder.Entity("Core.Domain.Booster.BoosterEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1026,9 +1049,9 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.CustomerEntity", b =>
+            modelBuilder.Entity("Core.Domain.Customer.CustomerEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1056,21 +1079,30 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.GameAccountEntity", b =>
+            modelBuilder.Entity("Core.Domain.Game.GameEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.GameEntity", null)
+                    b.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Core.Domain.GameAccount.GameAccountEntity", b =>
+                {
+                    b.HasOne("Core.Domain.Game.GameEntity", null)
                         .WithMany()
                         .HasForeignKey("GameId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.GamePlatformAccountEntity", null)
+                    b.HasOne("Core.Domain.Account.GamePlatformAccountEntity", null)
                         .WithMany()
                         .HasForeignKey("GamePlatformAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("Core.Domain.ValueObjects.RatingValue", "Rating", b1 =>
+                    b.OwnsOne("Core.Domain.ValueObjects.Rating.RatingValue", "Rating", b1 =>
                         {
                             b1.Property<Guid>("GameAccountEntityId")
                                 .HasColumnType("uuid");
@@ -1092,7 +1124,7 @@ namespace Migrations.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("GameAccountEntityId");
 
-                            b1.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
+                            b1.HasOne("Core.Domain.RatingUnit.RatingUnitEntity", null)
                                 .WithMany()
                                 .HasForeignKey("UnitId")
                                 .OnDelete(DeleteBehavior.Cascade)
@@ -1103,43 +1135,15 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.GameEntity", b =>
+            modelBuilder.Entity("Core.Domain.Offer.OfferEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.RatingUnitEntity", null)
-                        .WithMany()
-                        .HasForeignKey("UnitId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Core.Domain.Entities.GamePlatformAccountEntity", b =>
-                {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
-                        .WithMany("GamePlatformAccounts")
-                        .HasForeignKey("AccountEntityId");
-
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Core.Domain.Entities.GamePlatformEntity", null)
-                        .WithMany()
-                        .HasForeignKey("GamePlatformId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Core.Domain.Entities.OfferEntity", b =>
-                {
-                    b.HasOne("Core.Domain.Entities.BoostRequestEntity", null)
+                    b.HasOne("Core.Domain.BoostRequest.BoostRequestEntity", null)
                         .WithMany()
                         .HasForeignKey("BoostRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.BoosterEntity", null)
+                    b.HasOne("Core.Domain.Booster.BoosterEntity", null)
                         .WithMany()
                         .HasForeignKey("BoosterId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1187,50 +1191,50 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderConfirmationEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderConfirmationEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.OrderEntity", null)
+                    b.HasOne("Core.Domain.Order.OrderEntity", null)
                         .WithOne()
-                        .HasForeignKey("Core.Domain.Entities.OrderConfirmationEntity", "OrderId")
+                        .HasForeignKey("Core.Domain.Order.OrderConfirmationEntity", "OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderDisputeEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderDisputeEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithMany()
                         .HasForeignKey("InitiatedByAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.OrderEntity", null)
+                    b.HasOne("Core.Domain.Order.OrderEntity", null)
                         .WithMany()
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithMany()
                         .HasForeignKey("ResolvedByAccountId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.OrderEntity", b =>
+            modelBuilder.Entity("Core.Domain.Order.OrderEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.BoosterEntity", null)
+                    b.HasOne("Core.Domain.Booster.BoosterEntity", null)
                         .WithMany()
                         .HasForeignKey("BoosterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.CustomerEntity", null)
+                    b.HasOne("Core.Domain.Customer.CustomerEntity", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.OfferEntity", null)
+                    b.HasOne("Core.Domain.Offer.OfferEntity", null)
                         .WithMany()
                         .HasForeignKey("OfferId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1278,38 +1282,38 @@ namespace Migrations.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserRoleEntity", b =>
+            modelBuilder.Entity("Core.Domain.User.UserRoleEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.RoleEntity", null)
+                    b.HasOne("Core.Domain.Role.RoleEntity", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Core.Domain.Entities.UserEntity", null)
+                    b.HasOne("Core.Domain.User.UserEntity", null)
                         .WithMany("Roles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.WalletEntity", b =>
+            modelBuilder.Entity("Core.Domain.Wallet.WalletEntity", b =>
                 {
-                    b.HasOne("Core.Domain.Entities.AccountEntity", null)
+                    b.HasOne("Core.Domain.Account.AccountEntity", null)
                         .WithOne()
-                        .HasForeignKey("Core.Domain.Entities.WalletEntity", "AccountId")
+                        .HasForeignKey("Core.Domain.Wallet.WalletEntity", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.AccountEntity", b =>
+            modelBuilder.Entity("Core.Domain.Account.AccountEntity", b =>
                 {
                     b.Navigation("GamePlatformAccounts");
 
                     b.Navigation("Identities");
                 });
 
-            modelBuilder.Entity("Core.Domain.Entities.UserEntity", b =>
+            modelBuilder.Entity("Core.Domain.User.UserEntity", b =>
                 {
                     b.Navigation("Roles");
                 });

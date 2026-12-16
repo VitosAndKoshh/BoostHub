@@ -1,7 +1,6 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
+using Core.Domain.Offer;
 using Core.Domain.ValueObjects;
 using Core.Features.Services;
 using Microsoft.Extensions.Logging;
@@ -10,21 +9,19 @@ namespace Core.Features.Offer.Create;
 
 public sealed class Handler
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly CurrentUserService _currentUserService;
     private readonly BoosterService _boosterService;
     private readonly IOfferRepository _offerRepository;
     private readonly ILogger<Handler> _logger;
     
     public Handler(
-        IUnitOfWork unitOfWork,
         CurrentUserService currentUserService,
-        
+        BoosterService boosterService,
         IOfferRepository offerRepository,
         ILogger<Handler> logger)
     {
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
+        _boosterService = boosterService;
         _offerRepository = offerRepository;
         _logger = logger;
     }
@@ -67,8 +64,6 @@ public sealed class Handler
             maxCompletionDuration: maxCompletionDuration);
         
         await _offerRepository.AddAsync(offer, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        
         return ResultBase.Success();
     }
 }

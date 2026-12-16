@@ -1,7 +1,6 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Errors.Offer;
+using Core.Domain.Offer;
 using Core.Features.Services;
 
 namespace Core.Features.Offer.Reject;
@@ -10,18 +9,15 @@ public sealed class Handler
 {
     private readonly IOfferRepository _offerRepository;
     private readonly IBoostRequestRepository _boostRequestRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly CurrentUserService _currentUserService;
     
     public Handler(
         IOfferRepository offerRepository,
         IBoostRequestRepository boostRequestRepository,
-        IUnitOfWork unitOfWork,
         CurrentUserService currentUserService)
     {
         _offerRepository = offerRepository;
         _boostRequestRepository = boostRequestRepository;
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
@@ -46,8 +42,6 @@ public sealed class Handler
             return OfferErrors.NotAvailableForCustomer;
 
         offer.Reject();
-        
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

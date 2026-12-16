@@ -3,7 +3,7 @@ using Adapters.Inbound.Http.Authorization;
 using Adapters.Inbound.Http.Contracts;
 using Adapters.Inbound.Http.Extensions;
 using Core.Abstractions.Results;
-using Core.Domain.Enums;
+using Core.Domain.Account;
 using MapsterMapper;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

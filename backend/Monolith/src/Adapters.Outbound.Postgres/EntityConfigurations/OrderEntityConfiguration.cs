@@ -1,4 +1,7 @@
-using Core.Domain.Entities;
+using Core.Domain.Booster;
+using Core.Domain.Customer;
+using Core.Domain.Offer;
+using Core.Domain.Order;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -1,4 +1,6 @@
-using Core.Domain.Entities;
+using Core.Domain.Booster;
+using Core.Domain.BoostRequest;
+using Core.Domain.Offer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

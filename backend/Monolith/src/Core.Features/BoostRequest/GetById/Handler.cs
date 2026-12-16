@@ -1,5 +1,5 @@
 using Core.Abstractions.Results;
-using Core.Domain.Errors.BoostRequest;
+using Core.Domain.BoostRequest;
 
 namespace Core.Features.BoostRequest.GetById;
 

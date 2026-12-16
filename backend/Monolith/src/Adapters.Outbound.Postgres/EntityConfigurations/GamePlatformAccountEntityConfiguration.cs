@@ -1,4 +1,5 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
+using Core.Domain.GamePlatform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

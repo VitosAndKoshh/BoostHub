@@ -1,5 +1,5 @@
 using Core.Abstractions.Results;
-using Core.Domain.Errors.Order;
+using Core.Domain.Order;
 
 namespace Core.Features.Order.GetById;
 

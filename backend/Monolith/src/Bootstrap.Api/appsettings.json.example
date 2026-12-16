@@ -5,9 +5,17 @@
       "Microsoft.AspNetCore": "Information"
     }
   },
+  "AccessToken": {
+    "Lifetime": 0,
+    "SecretKey": ""
+  },
   "ConnectionStrings": {
     "Postgres": ""
   },
+  "Admin": {
+    "Email": "",
+    "Password: ""
+  }
   "Cors": {
     "Name": "",
     "AllowedHost": ""

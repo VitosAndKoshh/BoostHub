@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.BoostRequest;
 
 namespace Core.Features.BoostRequest.GetMy;
 

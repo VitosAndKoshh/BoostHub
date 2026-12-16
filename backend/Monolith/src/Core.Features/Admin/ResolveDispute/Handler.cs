@@ -1,9 +1,6 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Enums;
-using Core.Domain.Errors.Order;
-using Core.Domain.Errors.OrderDispute;
+using Core.Domain.Order;
 using Core.Features.Services;
 
 namespace Core.Features.Admin.ResolveDispute;
@@ -13,24 +10,21 @@ public sealed class Handler
     private readonly CurrentUserService _currentUserService;
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderDisputingRepository _orderDisputingRepository;
-    private readonly IUnitOfWork _unitOfWork;
     
     public Handler(
         CurrentUserService currentUserService,
         IOrderRepository orderRepository,
-        IOrderDisputingRepository orderDisputingRepository,
-        IUnitOfWork unitOfWork)
+        IOrderDisputingRepository orderDisputingRepository)
     {
         _currentUserService = currentUserService;
         _orderRepository = orderRepository;
         _orderDisputingRepository = orderDisputingRepository;
-        _unitOfWork = unitOfWork;
     }
 
     public async Task<ResultBase> Handle(Command command, CancellationToken cancellationToken)
     {
         if (!Enum.IsDefined(command.Resolution))
-            return OrderDisputeErrors.InvalidResolution;
+            return OrderErrors.InvalidResolution;
         var accountResult = await _currentUserService.GetActiveAccountAsync(cancellationToken);
         if (accountResult.IsFailure)
             return accountResult.Error!;
@@ -42,22 +36,20 @@ public sealed class Handler
         
         var orderDispute = await _orderDisputingRepository.GetByOrderIdAsync(command.OrderId, cancellationToken);
         if (orderDispute is null)
-            return OrderDisputeErrors.NotFound;
+            return OrderErrors.DisputeNotFound;
 
         switch (command.Resolution)
         {
-            case DisputeResolution.CancelOrder:
+            case OrderDisputeResolution.CancelOrder:
                 order.ResolveDisputeAsCancelled();
-                orderDispute.Resolve(account.Id, DisputeResolution.CancelOrder);
+                orderDispute.Resolve(account.Id, OrderDisputeResolution.CancelOrder);
                 break;
             
-            case DisputeResolution.CompleteOrder:
+            case OrderDisputeResolution.CompleteOrder:
                 order.ResolveDisputeAsCompleted();
-                orderDispute.Resolve(account.Id, DisputeResolution.CompleteOrder);
+                orderDispute.Resolve(account.Id, OrderDisputeResolution.CompleteOrder);
                 break;
         }
-        
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return ResultBase.Success();
     }
 }

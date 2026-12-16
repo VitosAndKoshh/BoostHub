@@ -1,8 +1,7 @@
 using Core.Abstractions.Results;
-using Core.Application.Ports.Persistence;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Entities;
-using Core.Domain.Errors.Offer;
+using Core.Domain.Offer;
+using Core.Domain.Order;
 using Core.Features.Services;
 
 namespace Core.Features.Offer.Accept;
@@ -12,20 +11,17 @@ public sealed class Handler
     private readonly IOfferRepository _offerRepository;
     private readonly IBoostRequestRepository _boostRequestRepository;
     private readonly IOrderRepository _orderRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly CurrentUserService _currentUserService;
     
     public Handler(
         IOfferRepository offerRepository,
         IBoostRequestRepository boostRequestRepository,
         IOrderRepository orderRepository,
-        IUnitOfWork unitOfWork,
         CurrentUserService currentUserService)
     {
         _offerRepository = offerRepository;
         _boostRequestRepository = boostRequestRepository;
         _orderRepository = orderRepository;
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
@@ -60,21 +56,16 @@ public sealed class Handler
         var offers = await _offerRepository
             .GetPendingByBoostRequestIdAsync(boostRequest.Id, cancellationToken);
 
-        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        await _orderRepository.AddAsync(order, cancellationToken);
+        boostRequest.Close();
+        offer.Accept();
+
+        foreach (var expiredOffer in offers)
         {
-            await _orderRepository.AddAsync(order, ct);
-            boostRequest.Close();
-            offer.Accept();
-
-            foreach (var expiredOffer in offers)
-            {
-                if (expiredOffer.Id == offer.Id) continue;
-                
-                expiredOffer.Expire();
-            }
-
-        }, cancellationToken);
-
+            if (expiredOffer.Id == offer.Id) continue;
+            
+            expiredOffer.Expire();
+        }
         return ResultBase.Success();
     }
 }

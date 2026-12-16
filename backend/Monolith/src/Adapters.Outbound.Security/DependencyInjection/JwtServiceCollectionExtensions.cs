@@ -19,7 +19,7 @@ internal static class JwtServiceCollectionExtensions
         var accessTokenOptions = configuration.
             GetSection(ConfigurationSections.AccessToken)
             .Get<AccessTokenOptions>();
-
+        
         if (accessTokenOptions == null || string.IsNullOrEmpty(accessTokenOptions.SecretKey))
             throw new ArgumentException("JWT options are not configured properly.");
         

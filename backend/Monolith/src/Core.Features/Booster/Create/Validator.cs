@@ -1,4 +1,4 @@
-using Core.Domain.Errors.Booster;
+using Core.Domain.Booster;
 using FluentValidation;
 
 namespace Core.Features.Booster.Create;

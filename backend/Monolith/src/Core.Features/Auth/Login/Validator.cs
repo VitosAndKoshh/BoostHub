@@ -1,4 +1,4 @@
-using Core.Domain.Errors.User;
+using Core.Domain.User;
 using FluentValidation;
 
 namespace Core.Features.Auth.Login;

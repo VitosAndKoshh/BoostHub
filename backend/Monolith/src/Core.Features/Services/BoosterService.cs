@@ -1,6 +1,6 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence.Repositories;
-using Core.Domain.Errors.Booster;
+using Core.Domain.Booster;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Features.Services;
@@ -26,7 +26,7 @@ public class BoosterService
         if (!hasActiveApplication)
         {
             _logger.LogWarning("Booster has no active approved application. BoosterId: {BoosterId}", boosterId);
-            return BoosterErrors.HaventApprovedBoostApplication;
+            return BoosterErrors.HaveNotApprovedBoostApplication;
         }
 
         return ResultBase.Success();

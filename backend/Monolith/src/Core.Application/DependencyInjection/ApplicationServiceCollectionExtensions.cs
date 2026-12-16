@@ -1,4 +1,5 @@
 using System.Reflection;
+using Core.Application.Wolverine.Policy;
 using JasperFx.CodeGeneration.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
@@ -16,6 +17,8 @@ public static class ApplicationServiceCollectionExtensions
             options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
             options.UseFluentValidation();
             options.UseRuntimeCompilation();
+            
+            options.Policies.Add<SaveChangesPolicy>();
         });
         return services;
     }

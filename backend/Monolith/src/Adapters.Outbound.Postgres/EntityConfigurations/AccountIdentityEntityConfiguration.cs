@@ -1,4 +1,4 @@
-using Core.Domain.Entities;
+using Core.Domain.Account;
 using Core.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -12,6 +12,11 @@ internal sealed class AccountIdentityEntityConfiguration : IEntityTypeConfigurat
         builder.ToTable("account_identities")
             .HasKey(x => new { x.AccountId, x.IdentityId });
 
+        builder.Property(x => x.Id)
+            .HasColumnName("id")
+            .ValueGeneratedNever()
+            .IsRequired();       
+        
         builder.Property(x => x.AccountId)
             .HasColumnName("account_id")
             .IsRequired();

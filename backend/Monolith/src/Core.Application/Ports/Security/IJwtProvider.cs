@@ -1,4 +1,4 @@
-using Core.Domain.Enums;
+using Core.Domain.Account;
 
 namespace Core.Application.Ports.Security;
 

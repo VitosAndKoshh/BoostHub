@@ -1,7 +1,7 @@
 using Core.Abstractions.Results;
 using Core.Application.Ports.Persistence.Repositories;
 using Core.Application.Ports.Security;
-using Core.Domain.Errors.User;
+using Core.Domain.User;
 using Core.Features.Auth.Services;
 using Microsoft.Extensions.Logging;
 

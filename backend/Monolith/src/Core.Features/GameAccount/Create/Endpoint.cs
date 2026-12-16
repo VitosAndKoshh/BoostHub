@@ -1,8 +1,12 @@
 using Adapters.Inbound.Http.Abstractions;
+using Adapters.Inbound.Http.Authorization;
+using Adapters.Inbound.Http.Contracts;
 using Adapters.Inbound.Http.Extensions;
 using Core.Abstractions.Results;
+using Core.Domain.Account;
 using MapsterMapper;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Wolverine;
@@ -22,6 +26,15 @@ public sealed class Endpoint : IEndpoint
             var command = mapper.Map<Command>(request);
             var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
             return result.ToResponse();
-        });
+        })
+        .RequireRoles(AccountRole.Customer, AccountRole.Booster)
+        .WithTags("Game Accounts")
+        .WithName("CreateGameAccount")
+        .WithSummary("Create a game account")
+        .WithDescription("Creates a game account.")
+        .Produces(StatusCodes.Status200OK)
+        .Produces<ErrorResponse>(StatusCodes.Status404NotFound)
+        .Produces<ErrorResponse>(StatusCodes.Status409Conflict)
+        .Produces<ErrorResponse>(StatusCodes.Status500InternalServerError);
     }
 }

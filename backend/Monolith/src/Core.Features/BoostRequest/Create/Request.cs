@@ -1,6 +1,6 @@
 namespace Core.Features.BoostRequest.Create;
 
-public sealed class Request(
+public sealed record Request(
     Guid GameId,
     decimal Amount,
     int CurrentRating,

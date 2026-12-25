@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
             var result = await bus.InvokeAsync<ResultBase<PagedResult<Projection>>>(query, cancellationToken);
             return result.ToResponse(pagedResult => new PagedResponse<Projection>(pagedResult));
         })
-        .RequireRoles(AccountRole.Customer)
+        .RequireRoles(CommonAccountRole.Customer)
         .WithTags("Orders")
         .WithName("GetMyCustomerOrders")
         .WithSummary("Get my orders as a customer")

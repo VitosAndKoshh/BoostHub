@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
                 Mapping.ToCommand(boosterApplicationId, request), cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Admin)
+        .RequireRoles(CommonAccountRole.Admin)
         .WithTags("Admin")
         .WithName("RejectBoosterApplication")
         .Produces(StatusCodes.Status200OK)

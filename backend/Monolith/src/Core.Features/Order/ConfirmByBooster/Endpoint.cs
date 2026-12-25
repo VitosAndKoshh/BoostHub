@@ -25,7 +25,7 @@ public sealed class Endpoint : IEndpoint
                 new Command(orderId), cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Booster)
+        .RequireRoles(CommonAccountRole.Booster)
         .WithTags("Orders")
         .WithName("ConfirmOrderCompletionByBooster")
         .WithSummary("Confirm order completion as a booster")

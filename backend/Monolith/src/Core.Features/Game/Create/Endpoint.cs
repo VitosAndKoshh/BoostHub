@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
             var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Admin)
+        .RequireRoles(CommonAccountRole.Admin)
         .WithTags("Games")
         .WithSummary("Create a game")
         .WithDescription("Creates a new game. Only administrators can access this endpoint.")

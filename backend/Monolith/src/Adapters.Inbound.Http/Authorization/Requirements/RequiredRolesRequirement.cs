@@ -5,7 +5,7 @@ namespace Adapters.Inbound.Http.Authorization.Requirements;
 
 public sealed class RequiredRolesRequirement : IAuthorizationRequirement
 {
-    public RequiredRolesRequirement(IEnumerable<AccountRole> roles)
+    public RequiredRolesRequirement(IEnumerable<CommonAccountRole> roles)
     {
         var configuredRoles = roles
             .Distinct()
@@ -17,5 +17,5 @@ public sealed class RequiredRolesRequirement : IAuthorizationRequirement
         Roles = configuredRoles;
     }
 
-    public IReadOnlyCollection<AccountRole> Roles { get; }
+    public IReadOnlyCollection<CommonAccountRole> Roles { get; }
 }

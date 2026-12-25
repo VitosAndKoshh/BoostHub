@@ -86,7 +86,7 @@ public sealed class Handler
             return BoosterErrors.AlreadyExists;
         }
 
-        var role = await _roleRepository.GetByNameAsync(AccountRole.Booster, cancellationToken);
+        var role = await _roleRepository.GetByNameAsync(CommonAccountRole.Booster, cancellationToken);
         if (role is null)
         {
             _logger.LogError("Booster role was not found while creating a profile for UserId {UserId}", userId);

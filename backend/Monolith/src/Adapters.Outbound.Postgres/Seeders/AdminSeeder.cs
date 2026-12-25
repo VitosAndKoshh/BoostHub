@@ -32,7 +32,7 @@ public sealed class AdminSeeder
         if (isExists) return;
         
         var adminRole = await _dbContext.Roles
-            .FirstOrDefaultAsync(x => x.Name == AccountRole.Admin, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Name == CommonAccountRole.Admin, cancellationToken);
 
         if (adminRole is null)
             throw new Exception("Admin role not found");

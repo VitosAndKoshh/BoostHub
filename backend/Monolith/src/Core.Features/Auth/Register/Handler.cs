@@ -50,7 +50,7 @@ public sealed class Handler
             return UserErrors.AlreadyExists;
         }
         
-        const AccountRole roleName = AccountRole.Customer;
+        const CommonAccountRole roleName = CommonAccountRole.Customer;
         var role = await _roleRepository.GetByNameAsync(roleName, cancellationToken);
         if (role is null)
         {

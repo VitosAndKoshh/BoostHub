@@ -20,7 +20,7 @@ public class JwtProvider : IJwtProvider
         _accessOptions = accessOptions.Value;
     }
 
-    public string Generate(Guid userId, IEnumerable<AccountRole> roleNames)
+    public string Generate(Guid userId, IEnumerable<CommonAccountRole> roleNames)
     {
         var claims = new List<Claim>
         {

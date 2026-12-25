@@ -1,6 +1,6 @@
 namespace Core.Domain.Account;
 
-public enum AccountRole
+public enum CommonAccountRole
 {
     Customer,
     Booster,

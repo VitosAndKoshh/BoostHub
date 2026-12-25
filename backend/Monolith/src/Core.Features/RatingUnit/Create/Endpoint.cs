@@ -27,7 +27,7 @@ public sealed class Endpoint : IEndpoint
             var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Admin)
+        .RequireRoles(CommonAccountRole.Admin)
         .WithTags("Rating Units")
         .WithSummary("Create a rating unit")
         .WithDescription("Creates a new rating unit. Only users with the Admin role are authorized to access this endpoint.")

@@ -20,9 +20,9 @@ public sealed class RoleSeeder
         if (isNotEmpty) return;
         List<RoleEntity> roles =
         [
-            RoleEntity.Create(AccountRole.Customer),
-            RoleEntity.Create(AccountRole.Booster),
-            RoleEntity.Create(AccountRole.Admin)
+            RoleEntity.Create(CommonAccountRole.Customer),
+            RoleEntity.Create(CommonAccountRole.Booster),
+            RoleEntity.Create(CommonAccountRole.Admin)
         ];
         await _dbContext.Roles.AddRangeAsync(roles, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);

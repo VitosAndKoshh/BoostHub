@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
                 var result = await bus.InvokeAsync<ResultBase<PagedResult<Projection>>>(query, cancellationToken);
                 return result.ToResponse(pagedResult => new PagedResponse<Projection>(pagedResult));
             })
-            .RequireRoles(AccountRole.Booster)
+            .RequireRoles(CommonAccountRole.Booster)
             .WithTags("Orders")
             .WithName("GetMyBoosterOrders")
             .WithSummary("Get my orders as a booster")

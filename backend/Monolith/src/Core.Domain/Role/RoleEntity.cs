@@ -7,14 +7,14 @@ public sealed class RoleEntity : AggregateRootBase<Guid>
 {
     // For EF Core
     private RoleEntity(){}
-    private RoleEntity(AccountRole name)
+    private RoleEntity(CommonAccountRole name)
     {
         Name = name;
     }
     
-    public AccountRole Name { get; private set; }
+    public CommonAccountRole Name { get; private set; }
 
-    public static RoleEntity Create(AccountRole name)
+    public static RoleEntity Create(CommonAccountRole name)
     {
         return new RoleEntity(name);
     }

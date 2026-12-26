@@ -8,9 +8,9 @@ public class Tests
     [Fact]
     public void Create_ShouldInitializeRoleName()
     {
-        var role = RoleEntity.Create(AccountRole.Booster);
+        var role = RoleEntity.Create(CommonAccountRole.Booster);
 
         Assert.NotEqual(Guid.Empty, role.Id);
-        Assert.Equal(AccountRole.Booster, role.Name);
+        Assert.Equal(CommonAccountRole.Booster, role.Name);
     }
 }

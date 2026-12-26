@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
             var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Customer)
+        .RequireRoles(CommonAccountRole.Customer)
         .WithTags("Offers")
         .WithName("AcceptOffer")
         .WithSummary("Accept an offer")

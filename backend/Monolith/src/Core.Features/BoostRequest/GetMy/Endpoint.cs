@@ -28,7 +28,7 @@ public sealed class Endpoint : IEndpoint
             return result.ToResponse(
                 projection => new PagedResponse<Projection>(projection));
         })
-        .RequireRoles(AccountRole.Customer)
+        .RequireRoles(CommonAccountRole.Customer)
         .WithTags("Boost Requests")
         .WithName("GetMyBoostRequests")
         .WithSummary("Get the current customer's boost requests")

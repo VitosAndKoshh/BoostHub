@@ -27,7 +27,7 @@ public sealed class Endpoint : IEndpoint
             var result = await bus.InvokeAsync<ResultBase>(command, cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Customer, AccountRole.Booster)
+        .RequireRoles(CommonAccountRole.Customer, CommonAccountRole.Booster)
         .WithTags("Game Accounts")
         .WithName("CreateGameAccount")
         .WithSummary("Create a game account")

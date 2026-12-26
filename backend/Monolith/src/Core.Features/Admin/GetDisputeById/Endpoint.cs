@@ -25,7 +25,7 @@ public sealed class Endpoint : IEndpoint
                 new Query(orderId), cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Admin)
+        .RequireRoles(CommonAccountRole.Admin)
         .WithTags("Admin")
         .WithName("GetOrderDisputeById")
         .WithSummary("Get an order dispute")

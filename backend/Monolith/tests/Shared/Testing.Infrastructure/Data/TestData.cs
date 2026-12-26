@@ -19,7 +19,7 @@ public sealed class TestData
 
     public async Task SeedRolesAsync(CancellationToken cancellationToken = default)
     {
-        var requiredRoles = Enum.GetValues<AccountRole>();
+        var requiredRoles = Enum.GetValues<CommonAccountRole>();
 
         var existingRoles = await _dbContext.Roles
             .Select(r => r.Name)

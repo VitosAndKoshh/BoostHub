@@ -26,7 +26,7 @@ public sealed class Endpoint : IEndpoint
                 new Command(orderId, request.Reason), cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Booster)
+        .RequireRoles(CommonAccountRole.Booster)
         .WithTags("Orders")
         .WithName("RaiseOrderDisputeByBooster")
         .WithSummary("Raise a dispute for an order as a booster")

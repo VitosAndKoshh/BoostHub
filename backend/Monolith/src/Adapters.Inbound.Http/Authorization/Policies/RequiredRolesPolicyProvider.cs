@@ -23,8 +23,8 @@ internal sealed class RequiredRolesPolicyProvider : IAuthorizationPolicyProvider
 
         var roles = policyName[PolicyPrefix.Length..]
             .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(value => Enum.TryParse<AccountRole>(value, out var role)
-                ? (AccountRole?)role
+            .Select(value => Enum.TryParse<CommonAccountRole>(value, out var role)
+                ? (CommonAccountRole?)role
                 : null)
             .ToArray();
 
@@ -34,7 +34,7 @@ internal sealed class RequiredRolesPolicyProvider : IAuthorizationPolicyProvider
         var policy = new AuthorizationPolicyBuilder()
             .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
             .RequireAuthenticatedUser()
-            .AddRequirements(new RequiredRolesRequirement(roles.OfType<AccountRole>()));
+            .AddRequirements(new RequiredRolesRequirement(roles.OfType<CommonAccountRole>()));
 
         return Task.FromResult<AuthorizationPolicy?>(policy.Build());
     }
@@ -45,6 +45,6 @@ internal sealed class RequiredRolesPolicyProvider : IAuthorizationPolicyProvider
     public Task<AuthorizationPolicy?> GetFallbackPolicyAsync()
         => _fallbackProvider.GetFallbackPolicyAsync();
 
-    public static string CreatePolicyName(IEnumerable<AccountRole> roles)
+    public static string CreatePolicyName(IEnumerable<CommonAccountRole> roles)
         => PolicyPrefix + string.Join(",", roles.Distinct().OrderBy(role => role).Select(role => role.ToString()));
 }

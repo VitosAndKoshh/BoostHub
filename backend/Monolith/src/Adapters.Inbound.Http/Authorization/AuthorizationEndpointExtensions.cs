@@ -10,7 +10,7 @@ public static class AuthorizationEndpointExtensions
 {
     public static RouteHandlerBuilder RequireRoles(
         this RouteHandlerBuilder endpoint,
-        params AccountRole[] roles)
+        params CommonAccountRole[] roles)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
 

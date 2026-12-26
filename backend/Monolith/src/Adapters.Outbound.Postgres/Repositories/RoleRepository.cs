@@ -15,7 +15,7 @@ public sealed class RoleRepository : IRoleRepository
         _dbContext = dbContext;
     }
 
-    public async Task<RoleEntity?> GetByNameAsync(AccountRole name, CancellationToken cancellationToken)
+    public async Task<RoleEntity?> GetByNameAsync(CommonAccountRole name, CancellationToken cancellationToken)
         => await _dbContext.Roles
             .FirstOrDefaultAsync(x => x.Name == name, cancellationToken);
 
@@ -23,7 +23,7 @@ public sealed class RoleRepository : IRoleRepository
         => await _dbContext.Roles
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
-    public async Task<List<AccountRole>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<List<CommonAccountRole>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken)
         => await _dbContext.Roles
             .AsNoTracking()
             .Where(role => _dbContext.UserRoles

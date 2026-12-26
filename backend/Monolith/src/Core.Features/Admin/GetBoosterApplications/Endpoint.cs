@@ -24,7 +24,7 @@ public sealed class Endpoint : IEndpoint
                 Mapping.ToQuery(request), cancellationToken);
             return new PagedResponse<Projection>(result);
         })
-        .RequireRoles(AccountRole.Admin)
+        .RequireRoles(CommonAccountRole.Admin)
         .WithTags("Admin")
         .WithName("GetBoosterApplications")
         .Produces<PagedResponse<Projection>>()

@@ -25,7 +25,7 @@ public sealed class Endpoint : IEndpoint
                 new Command(orderId), cancellationToken);
             return result.ToResponse();
         })
-        .RequireRoles(AccountRole.Customer)
+        .RequireRoles(CommonAccountRole.Customer)
         .WithTags("Orders")
         .WithName("ConfirmOrderCompletionByCustomer")
         .WithSummary("Confirm order completion as a customer")

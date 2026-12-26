@@ -1,858 +1,513 @@
-# Backend Testing
+# Testing
 
-## 1. Overview
+## 1. Purpose
 
-This document describes the automated testing approach used in the BoostHub Backend.
+This document defines testing conventions used in the BoostHub Backend.
 
-It covers the testing levels, project structure, testing tools, infrastructure, database lifecycle, isolation, test data preparation, and conventions for writing and running tests.
+It describes:
 
-The purpose of automated testing is to verify that:
+- Testing project structure;
+- Domain Unit Tests;
+- Feature Integration Tests;
+- xUnit conventions;
+- PostgreSQL Testcontainers;
+- WebApplicationFactory;
+- Authentication in integration tests;
+- Database isolation and cleanup;
+- Test data creation;
+- Assertions and test naming;
+- Test execution requirements.
 
-- Domain entities and value objects enforce business rules correctly.
-- Features behave correctly when executed through the application pipeline.
-- HTTP endpoints return the expected responses.
-- Database changes are persisted correctly.
-- Existing functionality remains stable when new changes are introduced.
+The goal is to verify Domain behavior and application use cases while testing the actual Backend execution pipeline.
 
-### 1.1. Testing Levels
+## 2. Testing Architecture
 
-The Backend currently uses two testing levels:
+The Backend uses two primary test categories:
 
-| Testing Level | Project | Purpose |
-|---|---|---|
-| Domain Unit Tests | `Domain.UnitTests` | Verify domain behavior and business rules in isolation. |
-| Feature Integration Tests | `Features.IntegrationTests` | Verify complete Feature execution through the HTTP pipeline and a real PostgreSQL database. |
+1. Domain Unit Tests;
+2. Feature Integration Tests.
 
-There is currently no separate Application Unit Tests project.
+Their responsibilities are different.
 
-Do not introduce additional testing projects or testing levels without a concrete requirement and user approval.
-
-## 2. Testing Stack
-
-The testing infrastructure uses the following libraries and tools:
-
-| Tool | Purpose |
+| Test category | Responsibility |
 |---|---|
-| xUnit | Test framework used to define and execute tests. |
-| Testcontainers | Starts a real PostgreSQL container for integration tests. |
-| Respawn | Resets the database between integration tests. |
-| ASP.NET Core `WebApplicationFactory` | Creates an in-memory test host for the application. |
-| ASP.NET Core `TestServer` | Handles HTTP requests inside the test host without requiring a real network server. |
-| NSubstitute | Creates substitutes for external dependencies when isolation is necessary. |
-| Entity Framework Core | Applies migrations, prepares test data, and verifies persisted database state. |
+| Domain Unit Tests | Verify Domain behavior and invariants independently of infrastructure |
+| Feature Integration Tests | Verify application use cases through the actual HTTP and persistence pipeline |
 
-### 2.1. xUnit
-
-xUnit is the primary testing framework.
-
-Tests are defined using `[Fact]` and grouped into test classes.
-
-The current convention is to use a class named `Tests` inside each test scenario directory.
-
-### 2.2. Testcontainers
-
-Testcontainers provides a real PostgreSQL instance running in a Docker container.
-
-Integration tests use this database instead of an in-memory database or mocked database provider.
-
-This allows tests to verify actual EF Core and PostgreSQL behavior, including persistence, relationships, constraints, and migrations.
-
-### 2.3. Respawn
-
-Respawn resets the PostgreSQL database to a clean state before each integration test.
-
-It removes data created by previous tests while preserving the database schema and EF Core migration history.
-
-### 2.4. WebApplicationFactory and TestServer
-
-`WebApplicationFactory<Program>` creates an instance of the actual ASP.NET Core application in a test environment.
-
-The application runs through `TestServer`, allowing tests to send HTTP requests without starting Kestrel or requiring external network access.
-
-This makes it possible to test the actual application pipeline, including:
-
-- Middleware;
-- Routing;
-- Authentication and authorization;
-- HTTP Endpoints;
-- Dependency Injection;
-- Wolverine dispatching;
-- Feature Handlers;
-- EF Core persistence.
-
-The application uses the real registered services unless a specific dependency is replaced for testing.
-
-### 2.5. NSubstitute
-
-NSubstitute is used to create substitutes for dependencies that should not be executed during a test.
-
-It is appropriate for external services or other dependencies that need to be isolated.
-
-Do not use substitutes for EF Core `DbContext`, `DbSet`, or Repositories.
-
-Integration tests must use the real PostgreSQL database and actual persistence implementation.
-
-Domain unit tests should not require mocks or substitutes.
-
-## 3. Project Structure
-
-All Backend test projects and shared testing infrastructure are located under:
-
-`backend/Monolith/tests/`
-
-Current structure:
+The current testing projects are:
 
 ```text
 tests/
 ├── Domain/
 │   └── Domain.UnitTests/
-│       ├── Domain.UnitTests.csproj
-│       ├── Entities/
-│       │   └── Account/
-│       │       └── Tests.cs
-│       └── ValueObjects/
-│           ├── DiscordNickname/
-│           │   └── Tests.cs
-│           └── Nickname/
-│               └── Tests.cs
-├── Features/
-│   └── Features.IntegrationTests/
-│       ├── Booster/
-│       │   └── Create/
-│       │       └── Tests.cs
-│       ├── Features.IntegrationTests.csproj
-│       └── PostgresCollection.cs
-└── Shared/
-    └── Testing.Infrastructure/
-        ├── appsettings.Testing.json
-        ├── Data/
-        │   └── TestData.cs
-        ├── Database/
-        │   └── PostgresFixture.cs
-        ├── Testing.Infrastructure.csproj
-        └── Web/
-            ├── BoostHubApiFactory.cs
-            └── TestAuthHandler.cs
+└── Features/
+    └── Features.IntegrationTests/
 ```
 
-### 3.1. Domain.UnitTests
+Do not introduce additional test projects or testing layers without approval.
 
-Contains unit tests for the Domain Model.
+## 3. Technology Stack
 
-Tests are organized by domain component:
+The established testing stack includes:
 
-- `Entities/` — entity behavior and business rules.
-- `ValueObjects/` — value object creation, validation, and behavior.
+- xUnit;
+- ASP.NET Core WebApplicationFactory;
+- Testcontainers;
+- PostgreSQL;
+- Respawn;
+- Entity Framework Core.
 
-Each component has its own directory containing a `Tests.cs` class.
-
-### 3.2. Features.IntegrationTests
-
-Contains integration tests for application Features.
-
-Tests are organized by Feature and use case:
-
-```text
-Features.IntegrationTests/
-└── Booster/
-    └── Create/
-        └── Tests.cs
-```
-
-Each use case has its own `Tests.cs` class containing multiple `[Fact]` test cases.
-
-For example, `Booster/Create/Tests.cs` contains tests related to the Booster creation use case.
-
-### 3.3. Testing.Infrastructure
-
-Contains shared infrastructure used by integration tests.
-
-Its responsibilities include:
-
-- Starting and managing the PostgreSQL test container;
-- Applying database migrations;
-- Resetting the database;
-- Creating the application test host;
-- Providing test authentication;
-- Preparing test data.
-
-Do not place Feature-specific assertions or business scenarios in this project.
-
-Shared infrastructure should contain reusable testing utilities, not test cases.
-
-### 3.4. PostgresCollection
-
-`PostgresCollection.cs` is located directly in `Features.IntegrationTests`.
-
-It defines the xUnit collection used to share the PostgreSQL fixture between integration test classes.
-
-This location is intentional because the collection definition must be discoverable in the test assembly.
+Use the existing testing infrastructure instead of introducing alternative frameworks or custom infrastructure without a concrete reason.
 
 ## 4. Domain Unit Tests
 
-Domain unit tests verify the behavior of the Domain Model independently of the application infrastructure.
+Domain Unit Tests verify Domain behavior independently of the application and infrastructure layers.
 
-They should focus on:
+They should test:
 
-- Entity creation;
-- Value Object creation and validation;
-- Business rules;
-- State transitions;
+- Entity factory methods;
+- Value Object factory methods;
 - Domain invariants;
-- Expected domain errors.
+- State transitions;
+- Aggregate Root behavior;
+- Domain error conditions;
+- Invalid operation handling.
 
-Domain unit tests must not depend on:
+Domain Unit Tests must not require:
 
-- HTTP;
-- ASP.NET Core;
-- Dependency Injection;
-- EF Core;
 - PostgreSQL;
-- `WebApplicationFactory`;
+- Docker;
+- WebApplicationFactory;
+- HTTP requests;
+- Wolverine;
 - External services.
 
-### 4.1. Testing Domain Entities
+### 4.1. Test Organization
 
-Test entity factories and domain methods to ensure that entities are created and modified according to their business rules.
-
-For example, an Account creation test can verify:
-
-- The creation timestamp is initialized;
-- The initial status is correct;
-- The status change timestamp is initialized.
+The test folder structure must follow the Domain structure.
 
 Example:
 
-```csharp
-[Fact]
-public void Create_ShouldInitializeAccount()
-{
-    // Arrange & Act
-    var account = AccountEntity.Create();
-
-    // Assert
-    Assert.NotEqual(default, account.CreatedAt);
-    Assert.Equal(AccountStatus.Active, account.Status);
-    Assert.NotEqual(default, account.StatusChangedAt);
-}
+```text
+Domain.UnitTests/
+├── Entities/
+│   ├── Account/
+│   │   └── Tests.cs
+│   ├── Booster/
+│   │   └── Tests.cs
+│   └── Order/
+│       └── Tests.cs
+└── ValueObjects/
+    ├── Money/
+    │   └── Tests.cs
+    └── RatingRange/
+        └── Tests.cs
 ```
 
-### 4.2. Testing Value Objects
+Use one `Tests.cs` class per corresponding Entity or Value Object folder.
 
-Test Value Object factories with both valid and invalid input.
+Do not split a single Entity's tests into multiple classes without a concrete reason.
 
-Verify that:
+### 4.2. Factory Tests
 
-- Valid input produces the expected Value Object;
-- Invalid input causes the expected domain exception;
-- The exception contains the expected error code.
+Factory methods should be tested first when introducing or modifying a Domain Entity or Value Object.
 
-Example:
+Verify:
 
-```csharp
-[Fact]
-public void Create_WithEmptyValue_ShouldThrowDomainException()
-{
-    // Arrange & Act
-    var exception = Assert.Throws<DomainException>(
-        () => Nickname.Create(""));
+- Valid input creates a valid object;
+- Required properties are initialized correctly;
+- Default values are correct;
+- Invalid input is rejected;
+- The appropriate Domain error is reported.
 
-    // Assert
-    Assert.Equal(
-        AccountErrors.InvalidNickname,
-        exception.Error);
-}
-```
+### 4.3. State Transition Tests
 
-Use the actual exception and error properties defined in the project.
+After factory behavior is covered, test state-changing methods.
 
-### 4.3. Test Organization
+Verify:
 
-Use one `Tests.cs` class per domain component directory.
+- Valid transitions succeed;
+- Invalid transitions are rejected;
+- The resulting state is correct;
+- Related properties are updated consistently;
+- Aggregate invariants remain satisfied.
 
-Multiple `[Fact]` methods can be placed in the same class.
+When a dependent Entity is involved, verify its behavior through the owning Aggregate Root.
 
-Do not split tests into multiple classes without a practical reason. If a test class becomes difficult to maintain, it can be reorganized separately.
+### 4.4. Unit Test Independence
+
+Domain Unit Tests must remain isolated.
+
+Do not introduce database fixtures, integration infrastructure, or application service dependencies into Domain Unit Tests.
+
+Use simple test data and direct Domain object creation.
 
 ## 5. Feature Integration Tests
 
-Feature integration tests verify the behavior of a Feature through the actual application pipeline.
+Feature Integration Tests verify application use cases through the actual Backend pipeline.
 
-They use:
+They should cover:
 
-- The real ASP.NET Core application;
-- The actual HTTP Endpoints;
-- The real Dependency Injection container;
-- The actual Feature Handlers;
-- The real EF Core implementation;
-- A real PostgreSQL database.
+- HTTP Endpoint routing;
+- Authentication and authorization;
+- Wolverine dispatching;
+- FluentValidation;
+- Handler execution;
+- Domain behavior integration;
+- Repository implementations;
+- EF Core persistence;
+- HTTP response mapping.
 
-### 5.1. Request Execution Flow
+Integration Tests must use the actual application pipeline rather than directly invoking Handlers.
 
-A typical integration test executes the following flow:
+### 5.1. Test Organization
 
-```text
-Test
-  |
-  v
-HttpClient
-  |
-  v
-TestServer
-  |
-  v
-ASP.NET Core Pipeline
-  |
-  v
-Middleware
-  |
-  v
-HTTP Endpoint
-  |
-  v
-Wolverine Dispatcher
-  |
-  v
-Feature Handler
-  |
-  v
-Repository / EF Core
-  |
-  v
-PostgreSQL
-```
-
-The test sends an HTTP request to the application and verifies the resulting HTTP response and, when relevant, the database state.
-
-This verifies more than an isolated Handler test because it exercises the actual application pipeline.
-
-### 5.2. What to Verify
-
-Integration tests should verify both successful and unsuccessful scenarios.
-
-For successful scenarios, verify:
-
-- The expected HTTP status code;
-- The response body and its important fields;
-- The expected database changes;
-- Relevant relationships and entity states;
-- Other observable side effects when applicable.
-
-For unsuccessful scenarios, verify:
-
-- The expected HTTP status code;
-- The response body and error code;
-- That the operation did not produce unintended database changes.
-
-Not every test needs to inspect the entire database. Verify the state relevant to the behavior being tested.
-
-### 5.3. Test Naming and Organization
-
-Follow the existing Feature and use case directory structure.
+The Integration Test folder structure must mirror the Feature structure.
 
 Example:
 
 ```text
 Features.IntegrationTests/
-└── Booster/
-    └── Create/
+├── Account/
+│   ├── Create/
+│   │   └── Tests.cs
+│   └── GetMe/
+│       └── Tests.cs
+├── Booster/
+│   └── Create/
+│       └── Tests.cs
+└── Order/
+    └── GetById/
         └── Tests.cs
 ```
 
-Use descriptive test method names that communicate the scenario and expected result.
+Use one `Tests.cs` class per use case.
+
+Do not group unrelated use cases into a single test class.
+
+Do not place test classes outside the corresponding Feature structure.
+
+### 5.2. HTTP-Based Testing
+
+Integration Tests must execute requests through `HttpClient`.
+
+Use the existing `IntegrationTestBase` and `BoostHubApiFactory` infrastructure.
+
+Tests should exercise the same routing, middleware, authentication, validation, and application dispatching mechanisms used by the running API.
+
+Do not bypass the HTTP pipeline by directly invoking a Handler.
+
+### 5.3. Real Database
+
+Integration Tests use PostgreSQL through Testcontainers.
+
+Do not replace the real database with:
+
+- EF Core InMemory;
+- SQLite;
+- Mocked repositories;
+- Mocked DbContext instances.
+
+These alternatives do not verify the actual PostgreSQL persistence behavior used by the application.
+
+## 6. Integration Test Infrastructure
+
+The existing integration testing infrastructure provides shared functionality through:
+
+- `IntegrationTestBase`;
+- `BoostHubApiFactory`;
+- `PostgresFixture`;
+- `PostgresCollection`.
+
+Use the existing infrastructure instead of creating a separate test host or database fixture for individual Features.
+
+### 6.1. IntegrationTestBase
+
+`IntegrationTestBase` provides common integration testing functionality.
+
+It implements `IAsyncLifetime` and participates in the established test lifecycle.
+
+It is responsible for using the shared test infrastructure, including:
+
+- Creating HTTP clients;
+- Preparing the database state;
+- Resetting the database between tests;
+- Providing authenticated and anonymous clients;
+- Providing access to shared test utilities.
+
+Before introducing new setup or cleanup logic, inspect the existing base class.
+
+Do not duplicate functionality already provided by it.
+
+### 6.2. BoostHubApiFactory
+
+`BoostHubApiFactory` creates the application test host using `WebApplicationFactory`.
+
+Integration Tests must use the established factory so that they execute against the actual application configuration with only the intended testing substitutions.
+
+Do not create a separate authentication bypass or replace the application's application pipeline with a simplified test-only implementation.
+
+### 6.3. PostgreSQL Testcontainers
+
+PostgreSQL runs in a Testcontainers-managed container.
+
+The test database must use the actual PostgreSQL provider.
+
+The database schema must be initialized through the established migration mechanism.
+
+Do not replace migrations with manually created tables or an alternative schema initialization strategy.
+
+### 6.4. Database Cleanup
+
+Respawn is used to reset the database between tests.
+
+Each test must start from a predictable database state.
+
+Do not rely on the execution order of tests.
+
+Do not allow one test's persisted data to affect another test.
+
+Inspect the existing Respawn configuration before changing cleanup behavior.
+
+## 7. Authentication in Integration Tests
+
+Integration Tests must use the application's actual JWT authentication mechanism.
+
+Authenticated clients are created through the existing testing helpers.
+
+The established `CreateClient(TestUser)` mechanism creates a valid JWT using `IJwtProvider` and attaches it as a Bearer token.
+
+Anonymous requests must use the corresponding anonymous client helper.
+
+### 7.1. Authenticated Requests
+
+Use the test user model and established account roles when creating authenticated clients.
 
 For example:
 
 ```csharp
-[Fact]
-public async Task CreateBooster_WithValidRequest_ShouldCreateBoosterAndApplication()
-{
-    // Arrange
-
-    // Act
-
-    // Assert
-}
+using var client = CreateClient(
+    await CreateUserAsync(CommonAccountRole.Admin));
 ```
 
-Use the `Scenario_ExpectedResult` naming convention.
+The example illustrates the existing testing convention.
 
-Multiple scenarios for the same use case belong in the same `Tests.cs` class.
+Use the actual roles and test data helpers available in the project.
 
-## 6. Test Infrastructure
+### 7.2. Anonymous Requests
 
-### 6.1. PostgresFixture
+Use the anonymous client helper for endpoints that do not require authentication or for testing unauthorized access.
 
-`PostgresFixture` manages the lifecycle of the PostgreSQL test database.
+Do not manually construct an authenticated identity through a custom test-only authentication scheme.
 
-Its responsibilities are:
+### 7.3. No Authentication Bypasses
 
-1. Start the PostgreSQL container.
-2. Provide the container connection string.
-3. Apply EF Core migrations.
-4. Open a database connection for Respawn.
-5. Create and configure the Respawner.
-6. Expose a method for resetting the database.
-7. Dispose of the connection and container after the collection finishes.
+Do not introduce:
 
-The fixture uses a PostgreSQL Docker image and creates the test database.
+- Custom `TestAuthHandler` authentication schemes;
+- `X-Test-UserId` authentication headers;
+- Direct claims injection that bypasses JWT validation;
+- Test-only authorization shortcuts.
 
-Migrations are applied once during fixture initialization, not before every test.
+Authentication and authorization tests must exercise the actual application mechanisms.
 
-The fixture does not prepare Feature-specific test data.
+## 8. Test Data
 
-### 6.2. PostgresCollection
+Test data must be created through the established testing helpers.
 
-`PostgresCollection` defines a shared xUnit collection for integration tests.
+Use existing helpers before introducing new ones.
 
-Test classes using this collection share the same `PostgresFixture` instance.
+Examples of reusable test data operations include:
 
-This means:
+- Creating an Account;
+- Creating a User;
+- Assigning an Account role;
+- Creating a Booster;
+- Creating related business records.
 
-- One PostgreSQL container is used for the collection;
-- The database is shared between test classes in that collection;
-- The fixture is initialized once for the collection;
-- The fixture is disposed of after the collection finishes.
+### 8.1. Test Data Helpers
 
-Tests within the same xUnit collection are not executed in parallel.
+Test data helpers should simplify setup without hiding the behavior being tested.
 
-Separate collections may execute in parallel, so they must not share database state or resources in an unsafe way.
+They must not replace the actual application use case when the test is intended to verify that use case.
 
-### 6.3. BoostHubApiFactory
+For example, when testing an Endpoint that creates an Order, do not create the Order through a direct database insert and then claim that the creation flow was tested.
 
-`BoostHubApiFactory` is based on `WebApplicationFactory<Program>`.
+Direct database seeding is appropriate for preparing prerequisite state that is not part of the use case under test.
 
-It creates the application test host and configures it to use the test environment.
+### 8.2. Saving Seeded Data
 
-Its responsibilities include:
+When test setup directly adds data through EF Core, persist it explicitly using the established test setup mechanism.
 
-- Loading `appsettings.Testing.json`;
-- Configuring the Testing environment;
-- Replacing the PostgreSQL connection string with the test container connection string;
-- Replacing the default authentication scheme with the test authentication scheme.
+Do not assume that Wolverine's Command persistence policy applies to direct database seeding performed outside the application pipeline.
 
-The factory allows integration tests to execute requests against the actual application without starting a production server.
+### 8.3. Unique Test Data
 
-### 6.4. TestAuthHandler
+Use unique values when required to avoid collisions between tests.
 
-`TestAuthHandler` provides authentication specifically for integration tests.
+For example, email addresses can be generated using a unique identifier.
 
-It uses a custom HTTP request header:
+Avoid relying on fixed records that may remain in the database between tests.
 
-```text
-X-Test-UserId
-```
+## 9. Test Assertions
 
-The test sends a user ID through this header.
+Integration Tests must verify more than the HTTP status code.
 
-The handler validates the GUID and creates an authenticated principal containing the corresponding `sub` claim.
+Where applicable, assert:
 
-This allows the application to use the same `IUserContext` implementation as in production while avoiding JWT generation and validation in integration tests.
+- HTTP status code;
+- Response body;
+- Returned identifiers;
+- Error codes or messages;
+- Persisted database state;
+- Updated Entity state;
+- Related records;
+- Authorization behavior.
 
-Behavior:
+A test that verifies only `200 OK` or `201 Created` is insufficient when the use case is expected to create or modify persistent data.
 
-- Missing header — authentication returns `NoResult`;
-- Invalid GUID — authentication fails;
-- Valid GUID — an authenticated principal is created with the subject claim.
+### 9.1. Successful Scenarios
 
-Example:
+Successful tests should verify that:
 
-```csharp
-client.DefaultRequestHeaders.Add(
-    TestAuthHandler.UserIdHeader,
-    userId.ToString());
-```
+1. The request is accepted.
+2. The expected HTTP response is returned.
+3. The response contains the expected data.
+4. The intended database changes are persisted.
+5. Related Domain state is correct.
 
-The test authentication scheme must only be registered in the testing environment. It must never be enabled in production.
+### 9.2. Failure Scenarios
 
-Endpoints that require additional claims or roles must receive the corresponding test authentication context.
+Failure tests should verify that:
 
-### 6.5. TestData
+- The expected HTTP status is returned;
+- The correct error response is produced;
+- No unintended state changes are persisted;
+- Existing data remains consistent.
 
-`TestData` is a helper class for preparing common test entities.
+When testing authorization failures, verify that the user cannot access or modify resources outside the allowed scope.
 
-It receives an `AppDbContext` instance and provides methods for creating and adding entities to the database context.
+### 9.3. Database Assertions
 
-Examples include:
+Use the established database access helpers or DbContext scope for inspecting persisted state.
 
-- Creating Accounts;
-- Creating Customers;
-- Creating Boosters;
-- Seeding required Roles.
+Database assertions must verify the actual persisted result, not only the in-memory state of an Entity before the request completes.
 
-`TestData` is an ordinary helper class.
+## 10. Test Naming
 
-Do not introduce Builders, Object Mothers, or other test data creation patterns unless there is a concrete need and user approval.
+Test names must describe the scenario and expected behavior.
 
-The helper must not call `SaveChangesAsync`.
+Use descriptive method names.
 
-The test is responsible for saving all arranged data explicitly.
-
-Example:
-
-```csharp
-var testData = new TestData(dbContext);
-
-var customer = await testData.CreateCustomerAsync();
-var booster = await testData.CreateBoosterAsync();
-
-await dbContext.SaveChangesAsync();
-```
-
-This keeps database persistence under the control of the test.
-
-## 7. Database Lifecycle and Test Isolation
-
-### 7.1. PostgreSQL Container Lifecycle
-
-The PostgreSQL container is started once per xUnit collection through `PostgresFixture`.
-
-During initialization:
-
-1. The container starts.
-2. EF Core migrations are applied.
-3. A database connection is opened.
-4. Respawn is configured for the `public` schema.
-5. The EF Core migration history table is excluded from resets.
-
-The database schema remains available for all tests in the collection.
-
-### 7.2. Respawn and Database Reset
-
-Respawn resets the database before each integration test.
-
-The test class implements `IAsyncLifetime` and invokes `ResetDatabaseAsync` in `InitializeAsync`.
-
-Example:
-
-```csharp
-public sealed class Tests(PostgresFixture fixture) : IAsyncLifetime
-{
-    public Task InitializeAsync()
-        => fixture.ResetDatabaseAsync();
-
-    public Task DisposeAsync()
-        => Task.CompletedTask;
-}
-```
-
-xUnit calls `InitializeAsync` before each `[Fact]` execution for that test class instance.
-
-The reset removes data from previous tests while preserving the schema and migration history.
-
-`WebApplicationFactory`, `HttpClient`, and `DbContext` do not reset the database automatically.
-
-### 7.3. Test Isolation Rules
-
-Every integration test must be independent.
-
-Follow these rules:
-
-- Reset the database before each test;
-- Arrange all required data inside the test;
-- Do not rely on data created by another test;
-- Do not rely on shared seeded business data;
-- Save arranged data explicitly;
-- Dispose of clients, scopes, and other resources;
-- Await all database operations before the test finishes.
-
-Do not reset the database while an API request, DbContext operation, or other database operation from the previous test is still running.
-
-The database is shared within the collection, so test isolation depends on the reset lifecycle being respected.
-
-### 7.4. Test Lifecycle
-
-The lifecycle of a typical integration test is:
-
-```text
-PostgresFixture.InitializeAsync()
-    |
-    |-- Start PostgreSQL container
-    |-- Apply migrations
-    |-- Open connection
-    |-- Configure Respawn
-    |
-    v
-Test class instance created
-    |
-    v
-Tests.InitializeAsync()
-    |
-    |-- Reset database
-    |
-    v
-Test execution
-    |
-    |-- Arrange
-    |-- Act
-    |-- Assert
-    |
-    v
-Tests.DisposeAsync()
-    |
-    v
-Next test
-    |
-    v
-PostgresFixture.DisposeAsync()
-    |
-    |-- Dispose connection
-    |-- Dispose PostgreSQL container
-```
-
-The fixture lifecycle is managed by xUnit through the collection fixture mechanism.
-
-## 8. Mocking and Test Doubles
-
-Use real dependencies whenever practical, especially in integration tests.
-
-### 8.1. Domain Unit Tests
-
-Domain unit tests must not use mocks or substitutes.
-
-Domain behavior should be tested directly through entities, value objects, and domain methods.
-
-### 8.2. Feature Integration Tests
-
-Integration tests must use:
-
-- Real PostgreSQL;
-- Real EF Core;
-- Real repositories;
-- Real application services;
-- The actual HTTP pipeline.
-
-Do not mock:
-
-- `DbContext`;
-- `DbSet`;
-- Repositories;
-- EF Core persistence behavior.
-
-Mocking these components would bypass the actual persistence implementation and could hide problems that integration tests are intended to detect.
-
-### 8.3. External Dependencies
-
-External services may be replaced with substitutes or fakes when executing the real service is unnecessary, unavailable, expensive, or unreliable.
-
-Use NSubstitute when a dependency needs to be substituted.
-
-Keep substitutions limited to the dependencies that actually require isolation.
-
-Do not introduce unnecessary mocking into tests.
-
-## 9. Test Data Preparation
-
-### 9.1. Arrange Data Explicitly
-
-Each test must prepare its own required data.
-
-Use `TestData` for common entity creation where appropriate.
-
-For scenarios requiring specific states or relationships, create the necessary entities directly in the test.
-
-The test should make its required initial state clear.
-
-### 9.2. Saving Changes
-
-`TestData` methods only add entities to the provided DbContext.
-
-They must not save changes automatically.
-
-The test controls when arranged data is persisted:
-
-```csharp
-await dbContext.SaveChangesAsync();
-```
-
-This allows multiple entities to be arranged together and saved in one operation.
-
-### 9.3. No Shared Business Seeds
-
-Do not rely on data from previous tests or a shared database seed.
-
-If a test requires Roles, Accounts, Users, or other entities, arrange them explicitly.
-
-A helper such as `SeedRolesAsync` may be used to prepare common reference data, but the test must still save the changes itself.
-
-## 10. Writing Tests
-
-### 10.1. Arrange / Act / Assert
-
-Organize test methods using three logical sections:
-
-- **Arrange** — prepare the required state and dependencies;
-- **Act** — execute the behavior being tested;
-- **Assert** — verify the expected result.
-
-Example:
+Examples:
 
 ```csharp
 [Fact]
-public async Task CreateBooster_WithValidRequest_ShouldCreateBoosterAndApplication()
+public async Task Create_WithValidRequest_ShouldCreateAccount()
 {
-    // Arrange
+}
 
-    // Act
+[Fact]
+public async Task Create_WithInvalidRequest_ShouldReturnBadRequest()
+{
+}
 
-    // Assert
+[Fact]
+public async Task GetById_WhenResourceDoesNotExist_ShouldReturnNotFound()
+{
 }
 ```
 
-Keep each section focused on its responsibility.
+These names illustrate the naming style.
 
-### 10.2. Test One Scenario at a Time
+Use the actual HTTP and error behavior of the corresponding Feature.
 
-Each `[Fact]` should verify one scenario and its expected outcome.
+Avoid vague names such as:
 
-A test may contain multiple assertions when they all verify the same scenario.
+- `Test1`;
+- `Works`;
+- `ShouldPass`;
+- `ValidTest`.
 
-For example, a successful Booster creation test may verify:
+## 11. Test Coverage
 
-- The HTTP response;
-- The created Booster;
-- The initial Booster Application;
-- The assigned Booster Role.
+Tests should cover meaningful behavior rather than maximize the number of test cases.
 
-These assertions describe the outcome of one use case.
+For each use case, consider the relevant scenarios:
 
-### 10.3. Test Success and Failure Cases
+- Successful execution;
+- Invalid input;
+- Missing resources;
+- Unauthorized access;
+- Forbidden access;
+- Invalid application state;
+- Domain invariant violations;
+- Persistence behavior;
+- Relevant boundary conditions.
 
-Do not test only successful execution.
+Not every use case requires every scenario.
 
-For each use case, identify relevant failure scenarios based on its business rules and application behavior.
+Choose scenarios based on the actual behavior and risks of the Feature.
 
-Examples may include:
+When fixing a bug, add a regression test that reproduces the original problem whenever practical.
 
-- Missing or invalid input;
-- Unauthorized requests;
-- Forbidden operations;
-- Invalid entity state;
-- Conflicting existing data;
-- Missing required resources.
+## 12. Running Tests
 
-Test only scenarios that are relevant to the actual use case.
+Build and test commands must follow the repository's existing development workflow.
 
-### 10.4. Assertions
+Domain Unit Tests can be executed independently of Docker and external infrastructure.
 
-Use xUnit assertions.
+Feature Integration Tests require Docker because they use Testcontainers to run PostgreSQL.
 
-For Domain Unit Tests, verify the expected exception type and domain error code when testing invalid behavior.
+Before running tests that start Docker containers or other external infrastructure, obtain the required user approval according to `AGENTS.md`.
 
-For Feature Integration Tests, verify the HTTP status code and response body. Also verify database state when the operation is expected to change it.
+Do not start, stop, or modify shared Docker or Compose infrastructure without approval.
 
-Prefer assertions that verify observable behavior instead of implementation details.
+After making changes, run the relevant tests and verify the final build according to the task requirements.
 
-### 10.5. Avoid Test Dependencies
+If integration tests cannot be executed because the required infrastructure is unavailable or approval was not provided, report that limitation explicitly.
 
-Tests must not depend on:
+Never report tests as passed if they were not executed.
 
-- Execution order;
-- Data created by other tests;
-- Shared mutable state;
-- A specific test having run previously.
+## 13. Testing Rules Summary
 
-Every test must be independently executable.
+The following rules are mandatory:
 
-## 11. Running Tests
+1. Use xUnit for Backend tests.
+2. Keep Domain Unit Tests and Feature Integration Tests separate.
+3. Domain Unit Tests must not depend on infrastructure.
+4. Integration Tests must use the actual HTTP pipeline.
+5. Integration Tests must use PostgreSQL through Testcontainers.
+6. Do not replace PostgreSQL with EF Core InMemory or SQLite.
+7. Integration Test structure must mirror Feature structure.
+8. Use one `Tests.cs` class per use case.
+9. Use the existing `IntegrationTestBase` and `BoostHubApiFactory`.
+10. Use the actual JWT authentication mechanism.
+11. Do not introduce test-only authentication bypasses.
+12. Reset the database between tests through the established Respawn mechanism.
+13. Use existing test data helpers where possible.
+14. Seed prerequisite data directly only when appropriate.
+15. Verify HTTP responses and persisted database state.
+16. Add regression tests for bug fixes where practical.
+17. Do not rely on test execution order.
+18. Obtain approval before running tests that start Docker containers or external infrastructure.
+19. Never report unexecuted tests as passed.
 
-Run commands from the Backend Solution root directory.
+## 14. Related Documentation
 
-### 11.1. Run All Tests
+| Document | Responsibility |
+|---|---|
+| `docs/architecture.md` | Overall Backend architecture and project boundaries |
+| `docs/backend/application-flow.md` | Endpoint, Wolverine, Handler, and application execution flow |
+| `docs/backend/domain-modeling.md` | Aggregate Roots, Entities, Value Objects, and Domain rules |
+| `docs/backend/persistence.md` | EF Core, repositories, queries, and persistence |
+| `docs/backend/error-handling.md` | Result abstractions, Domain Exceptions, and HTTP error mapping |
+| `docs/backend/validation.md` | FluentValidation and Domain validation boundaries |
 
-```bash
-dotnet test
-```
+Related Skills:
 
-This runs all test projects included in the Backend Solution.
-
-### 11.2. Run Specific Tests
-
-Use the standard xUnit filtering mechanism through `--filter`.
-
-For example:
-
-```bash
-dotnet test --filter "FullyQualifiedName~Booster.Create"
-```
-
-This runs tests whose fully qualified names contain `Booster.Create`.
-
-You can use filters to run an individual test, a test class, or a group of related tests.
-
-### 11.3. When to Run Tests
-
-During development:
-
-- Run relevant tests after making changes;
-- Use filters to shorten feedback cycles;
-- Run the full test suite before committing.
-
-A successful full test run is mandatory before creating a commit for Backend changes.
-
-## 12. TDD Workflow
-
-When implementing new functionality, follow a Test-Driven Development workflow.
-
-The purpose is to define expected behavior before implementation and verify that the implementation satisfies it.
-
-### 12.1. Workflow
-
-1. **Inspect the requirements and existing implementation.**
-
-   Understand the use case, architecture, existing conventions, and relevant business rules.
-
-2. **Identify test scenarios.**
-
-   Define successful scenarios, expected failures, and relevant side effects.
-
-3. **Write tests first.**
-
-   Implement tests that describe the expected behavior before implementing the new functionality.
-
-4. **Verify that the tests fail.**
-
-   Run the tests and confirm that they fail because the required functionality is missing or behaves incorrectly.
-
-   A compilation error or unrelated infrastructure failure does not count as the expected TDD failure.
-
-5. **Implement the functionality.**
-
-   Write the minimum implementation necessary to satisfy the tests while following the existing architecture.
-
-6. **Run the relevant tests again.**
-
-   Verify that the new tests pass.
-
-7. **Run the full test suite.**
-
-   Confirm that the changes do not break existing functionality.
-
-8. **Build the Backend.**
-
-   Run `dotnet build` and verify that the solution builds successfully.
-
-### 12.2. Testing Scope
-
-Do not automatically create unit tests for every Handler.
-
-Choose the testing level based on the behavior being verified.
-
-- Domain rules belong in Domain Unit Tests.
-- Complete application use cases belong in Feature Integration Tests.
-- External dependencies may be substituted when necessary.
-
-Do not introduce separate Application Unit Tests without a concrete requirement and user approval.
-
-## 13. Mandatory Verification Before Commit
-
-Before creating a commit for Backend changes, the agent must:
-
-1. Run `dotnet build` successfully.
-2. Run the full test suite using `dotnet test`.
-3. Verify that all tests pass.
-4. Review the resulting Git Diff.
-5. Ensure that no unrelated changes are included.
-
-If the build or tests fail, the agent must report the failure accurately and must not claim that the task is complete.
-
+- `test-writing`;
+- `feature-implementation`;
+- `domain-modeling`;
+- `ef-core-persistence`;
+- `api-endpoint`.

@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Adapters.Outbound.Postgres.DbContext;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Testing.Infrastructure.Database;
 
 namespace Features.IntegrationTests.Auth.Register;

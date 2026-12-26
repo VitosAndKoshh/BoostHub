@@ -1,267 +1,362 @@
 # Error Handling
 
-## 1. General Rules
+## 1. Purpose
 
-Error handling in BoostHub is distributed across the Domain, Features, and HTTP layers.
+This document defines error-handling conventions used in the BoostHub Backend.
 
-Each layer has its own responsibilities:
+It describes:
 
-- **Domain** — defines domain errors and enforces business invariants.
-- **Features** — executes use cases and returns expected failures through `ResultBase`.
-- **HTTP** — converts Results and exceptions into HTTP responses.
+- Application Result abstractions;
+- Domain Exceptions;
+- Domain errors;
+- Application-level failures;
+- HTTP error mapping;
+- Exception-handling middleware;
+- Error-handling responsibilities across architectural layers.
 
-The same `Error` and `ErrorCode` abstractions are used across Domain and Features. There is no separate Application Error type.
+The goal is to handle expected application failures consistently while preserving the distinction between business rules, application workflows, and unexpected technical errors.
 
-### General Requirements
+## 2. Error Handling Overview
 
-- Keep business rules independent of HTTP-specific concerns.
-- Use predefined errors instead of creating duplicate error definitions.
-- Do not use exceptions as a regular control flow mechanism.
-- Do not introduce new error-handling abstractions without an explicit requirement.
-- Preserve the distinction between expected failures and unexpected exceptions.
+BoostHub uses two primary mechanisms for representing failures:
 
-## 2. Domain Errors
+1. `ResultBase` for expected application outcomes.
+2. `DomainException` for violations of Domain invariants.
 
-### 2.1. Error Definitions
+The general flow is:
 
-`ErrorCode` is a shared primitive defined in `Core.Abstractions`.
+```text
+                  Application Operation
+                          |
+              +-----------+-----------+
+              |                       |
+              v                       v
+       Expected Failure        Domain Invariant
+              |                       |
+              v                       v
+         ResultBase             DomainException
+              |                       |
+              v                       v
+          Endpoint             Exception Middleware
+              |                       |
+              v                       v
+        HTTP Response             HTTP Response
+```
 
-`Error` and `ErrorType` are defined in `Core.Domain`.
+Unexpected technical exceptions are handled by the application's exception-handling infrastructure.
 
-Concrete Domain Errors are defined in `Core.Domain` alongside their owning Aggregate Root.
+Do not use exceptions as a general replacement for ordinary application Result failures.
 
-Each Aggregate Root groups its error definitions into two classes:
+## 3. Result Abstractions
 
-- `*Codes` — contains `ErrorCode` instances identifying errors.
-- `*Errors` — contains corresponding `Error` instances.
+The application uses `ResultBase` to represent successful and unsuccessful application operations.
 
-Errors related to dependent entities are grouped within the owning Aggregate Root's error definitions. Do not create separate error definition classes for dependent entities unless explicitly required.
+A Result communicates the outcome of a use case without requiring the caller to handle an exception for every expected failure.
 
-Example:
+Use the appropriate Result type depending on whether the operation returns data.
+
+### 3.1. Result Without Data
+
+Use a non-generic Result when the operation does not need to return a value.
+
+Examples:
+
+- Approving an application;
+- Rejecting an application;
+- Updating a status;
+- Completing an operation.
+
+### 3.2. Result With Data
+
+Use a generic Result when the operation returns data.
+
+Examples:
+
+- Creating an Entity and returning its identifier;
+- Retrieving an application resource;
+- Returning the result of an operation.
+
+Use the established Result factory methods and error representation already implemented in the project.
+
+Do not introduce alternative Result abstractions for individual Features.
+
+## 4. Expected Application Failures
+
+Expected failures should be represented through the appropriate Result abstraction.
+
+Examples include:
+
+- Requested resource does not exist;
+- Current user does not own the requested resource;
+- User does not have permission to perform the operation;
+- Operation is unavailable in the current application state;
+- A requested business operation cannot be completed.
+
+The appropriate layer should determine and return the failure.
+
+### 4.1. Handler Responsibilities
+
+Handlers are responsible for returning expected application failures when a use case cannot be completed.
+
+For example, when a repository lookup returns no Entity, the Handler may return the corresponding application error.
+
+Conceptually:
+
+```csharp
+var entity = await repository.GetByIdAsync(
+    command.Id,
+    cancellationToken);
+
+if (entity is null)
+    return ResultBase<Guid>.Failure(ExampleErrors.NotFound);
+```
+
+The example is illustrative. Use the actual Result factory methods and error types available in the project.
+
+Handlers must not convert every failure into a generic error.
+
+Return the most appropriate existing error for the situation.
+
+### 4.2. Application Authorization Failures
+
+Authorization failures may occur at different levels.
+
+HTTP authentication and authorization requirements belong to the Endpoint and authorization infrastructure.
+
+Application-level access checks may be required when a use case depends on resource ownership or other business context.
+
+For example, an authenticated user may attempt to modify an Order that belongs to another Account.
+
+The Handler must perform the necessary ownership check through the appropriate application abstractions.
+
+Do not rely exclusively on route-level authorization for resource-specific ownership rules.
+
+## 5. Domain Errors and Domain Exceptions
+
+Domain errors belong to the Domain project.
+
+They represent invalid Domain operations or violations of Domain invariants.
+
+Domain Exceptions are used to report these violations.
+
+Examples include:
+
+- Creating an Entity with invalid required values;
+- Constructing an invalid Value Object;
+- Performing an illegal state transition;
+- Violating an Aggregate invariant.
+
+### 5.1. Error Ownership
+
+Domain errors must be grouped by their owning Aggregate.
+
+For example:
 
 ```text
 Core.Domain/
-└── Account/
-    ├── AccountEntity.cs
-    ├── AccountCodes.cs
-    ├── AccountErrors.cs
-    ├── Identity/
-    └── GamePlatformAccount/
+├── Account/
+│   ├── AccountEntity.cs
+│   └── AccountErrors.cs
+├── Booster/
+│   ├── BoosterEntity.cs
+│   └── BoosterErrors.cs
+└── Order/
+    ├── OrderEntity.cs
+    └── OrderErrors.cs
 ```
 
-`AccountCodes` contains the error codes belonging to the Account aggregate.
+Errors related to dependent Entities belong to the owning Aggregate's error definitions.
 
-`AccountErrors` contains the corresponding error definitions.
+Do not create independent error groups for dependent Entities.
 
-### 2.2. Error Structure
+### 5.2. Throwing Domain Exceptions
 
-Each `Error` contains:
+Throw a Domain Exception when an operation would violate a Domain invariant.
 
-- `Code` — an `ErrorCode` identifying the error.
-- `Message` — a human-readable description.
-- `Type` — an `ErrorType` describing the error category.
+Example:
 
-Error codes must be stable, unique, and independent of HTTP status codes.
+```csharp
+public void Activate()
+{
+    if (Status != AccountStatus.Pending)
+        throw new DomainException(AccountErrors.InvalidStatusTransition);
 
-Use the established naming convention from existing Domain error definitions. Do not introduce alternative code formats.
+    Status = AccountStatus.Active;
+}
+```
 
-Error messages must describe the actual problem and must not contain HTTP-specific information.
+The example illustrates the intended behavior.
 
-### 2.3. ErrorType
+Do not throw Domain Exceptions for ordinary conditions that should be handled as expected application failures.
 
-`ErrorType` defines the semantic category of an error.
+### 5.3. Domain Exceptions Must Not Be Silently Ignored
 
-The currently used categories include:
+Do not catch Domain Exceptions merely to:
 
-- `Validation` — invalid input or violation of a validation-related domain rule.
-- `Conflict` — an operation conflicts with the current domain state or an existing resource.
-- `NotFound` — a required resource does not exist.
+- Continue an invalid operation;
+- Return an unrelated error;
+- Hide a broken Domain invariant;
+- Replace a meaningful Domain error with a generic failure.
 
-Use the category that reflects the actual reason for failure.
+If a Domain Exception is caught intentionally, there must be a clear architectural reason for doing so.
 
-Do not treat `ErrorType` as an HTTP status code. HTTP status mapping belongs to the HTTP layer.
+## 6. Error Responsibility Boundaries
 
-### 2.4. DomainException
+Each architectural layer has a specific responsibility.
 
-`DomainException` is used by the Domain Model to report violations of business rules and domain invariants.
+| Layer | Responsibility |
+|---|---|
+| Endpoint | HTTP-specific errors and result-to-response translation |
+| FluentValidation | Request and command/query validation |
+| Handler | Expected application and use-case failures |
+| Domain | Domain invariant violations |
+| Repository | Persistence operations and persistence-specific failures |
+| Middleware | Unhandled exceptions and centralized exception handling |
 
-Domain Entities and Value Objects throw `DomainException` with the corresponding predefined Domain Error when an operation violates a domain rule.
+### 6.1. Endpoint
 
-Examples:
+Endpoints translate application results into HTTP responses.
 
-- Attempting an invalid Entity state transition.
-- Creating a Value Object with invalid values.
-- Adding a duplicate dependent entity to an Aggregate Root.
-- Performing an operation that violates an aggregate invariant.
+They must not implement business error handling independently for every Feature.
 
-Requirements:
+Use the established result-to-HTTP mapping extensions.
 
-- Use an existing Domain Error whenever one describes the violation.
-- If a new domain rule introduces a new failure condition, define the corresponding code in `*Codes` and error in `*Errors`.
-- Do not create HTTP responses or use HTTP status codes in Domain.
-- Do not return `ResultBase` from Domain Entities or Value Objects.
-- Do not use generic exceptions to report domain rule violations.
+### 6.2. FluentValidation
 
-## 3. Feature Error Handling
+Validators report invalid request or message input through the configured validation pipeline.
 
-### 3.1. Result Pattern
+They must not replace Domain invariant enforcement.
 
-Features use the Result Pattern to represent expected use case outcomes.
+Detailed rules are documented in `docs/backend/validation.md`.
 
-The main types are:
+### 6.3. Handler
 
-- `ResultBase` — a result without a value.
-- `ResultBase<T>` — a result containing a value.
+Handlers determine whether an application use case can proceed.
 
-A Result represents whether an operation succeeded and contains an error when the operation fails.
+They return expected failures through `ResultBase`.
 
-Handlers must return a Result for expected use case failures instead of using exceptions as regular control flow.
+They must not return HTTP-specific errors or response objects.
 
-### 3.2. Using Errors in Features
+### 6.4. Domain
 
-Features use the same `Error` definitions as the Domain layer.
+The Domain Model protects its invariants.
 
-There is no separate Application Error class or independent Application error code registry.
+It reports invalid Domain operations through `DomainException`.
 
-A Handler may return an existing Domain Error when a use case cannot be completed.
+It must not depend on HTTP status codes or application response types.
 
-Examples:
+### 6.5. Repository
 
-- A required resource was not found.
-- The current user does not own the requested resource.
-- The operation is not allowed in the current use case context.
-- Required related data is missing.
+Repositories are responsible for persistence operations.
 
-When handling a failure:
+They must not silently convert unexpected database failures into unrelated application errors.
 
-- Reuse an existing error if it accurately describes the failure.
-- Do not create a duplicate error solely because the failure occurs in a Feature.
-- Do not throw `DomainException` from a Handler to represent an expected use case failure.
-- Return the appropriate `ResultBase` or `ResultBase<T>` failure.
-- Do not introduce HTTP-specific errors or status codes into Feature code.
+A missing Entity may be represented by a nullable lookup result when that is the established repository contract.
 
-### 3.3. Choosing the Correct Layer
+Other persistence failures should be handled according to the actual infrastructure and error-handling configuration.
 
-The location of a check depends on the responsibility of the rule.
+### 6.6. Middleware
 
-**Domain validation**
+The application's exception-handling middleware provides centralized handling for unhandled exceptions.
 
-A rule that protects an Entity, Value Object, or Aggregate Root invariant belongs to Domain.
+It is responsible for converting exceptions that reach the HTTP pipeline into appropriate HTTP error responses.
 
-When violated, the Domain Model throws `DomainException` with the corresponding Domain Error.
+Do not duplicate global exception-handling logic inside individual Endpoints.
 
-**Use case validation**
+## 7. HTTP Error Mapping
 
-A condition that determines whether a use case can proceed belongs to the Feature.
+Application Results are translated into HTTP responses through the established mapping extensions.
 
-When violated, the Handler returns a failed Result with the appropriate existing Error.
+The mapping layer is responsible for converting application outcomes into the corresponding HTTP representation.
 
-Do not move domain invariants into Handlers merely to return a Result.
+Handlers must not depend on HTTP status codes.
 
-Do not move use case-specific checks into Domain when they are not domain invariants.
+For example, a Handler should return an application error rather than constructing a `BadRequest`, `NotFound`, or `Forbid` HTTP result directly.
 
-## 4. HTTP Error Handling
+The Endpoint performs the translation.
 
-### 4.1. ResultExtensions
+### 7.1. Consistent Mapping
 
-`ResultExtensions` are used by Endpoints to convert Results into HTTP responses.
+The same application error must produce consistent HTTP behavior wherever it is used.
 
-They are responsible for:
+Do not introduce custom error-to-status mappings in individual Endpoints without an established requirement.
 
-- Determining the HTTP status code for a failed Result.
-- Creating an `ErrorResponse`.
-- Returning the appropriate successful response when the operation succeeds.
+When adding a new error:
 
-Handlers must not depend on HTTP status codes, HTTP response types, or HTTP-specific contracts.
+1. Define it in the appropriate layer.
+2. Ensure it has the correct ownership.
+3. Verify that the existing HTTP mapping handles it correctly.
+4. Add or update tests for the expected HTTP response.
 
-The HTTP layer maps errors according to their `ErrorType` using the existing mapping implementation.
+Do not assume an HTTP status code for a new error without inspecting the existing mapping implementation.
 
-### 4.2. ExceptionHandlingMiddleware
+## 8. Unexpected Exceptions
 
-`ExceptionHandlingMiddleware` is the centralized mechanism for handling exceptions that occur during HTTP request processing.
+Unexpected exceptions represent failures that were not handled as ordinary application outcomes.
 
-It handles the following exception types:
+Examples may include:
 
-| Exception | HTTP Status Code | Handling |
-|---|---|---|
-| `DomainException` | Determined by `Error.ToStatusCode()` | Returns the Domain Error |
-| `FluentValidation.ValidationException` | 400 Bad Request | Returns validation error details |
-| Other exceptions | 500 Internal Server Error | Returns generic or debug information |
+- Database connectivity failures;
+- Unexpected EF Core exceptions;
+- Configuration errors;
+- Programming errors;
+- Unexpected external dependency failures.
 
-#### DomainException
+Do not catch broad exceptions merely to return a generic successful or failed Result.
 
-When handling a `DomainException`, the middleware:
+Unexpected failures should reach the appropriate centralized exception-handling infrastructure unless a specific recovery mechanism exists.
 
-- Retrieves the Domain Error from the exception.
-- Determines the HTTP status code using `Error.ToStatusCode()`.
-- Creates a response containing `Code`, `Message`, and one item in `Errors`.
+### 8.1. Logging
 
-#### ValidationException
+Unexpected exceptions should be logged through the established logging infrastructure.
 
-When handling a `ValidationException`, the middleware:
+Logging must preserve useful diagnostic information.
 
-- Sets the HTTP status code to 400.
-- Creates error details containing property names and corresponding messages.
+Do not expose:
 
-#### Other Exceptions
+- Internal exception details;
+- Stack traces;
+- Database implementation details;
+- Sensitive information;
+- Credentials or tokens.
 
-Unexpected exceptions result in HTTP 500.
+These details must not be included in public HTTP error responses.
 
-- In `DEBUG`, the response contains `exception.Message`.
-- In `RELEASE`, a generic message is returned without exposing internal system details.
+## 9. Error Handling Rules Summary
 
-Unexpected exceptions are logged at the `Error` level, while Domain and Validation errors are logged at the `Warning` level.
+The following rules are mandatory:
 
-If the HTTP response has already started, the middleware rethrows the exception instead of attempting to create a new response.
+1. Use `ResultBase` for expected application failures.
+2. Use the appropriate generic Result when a use case returns data.
+3. Use the non-generic Result when a use case does not return data.
+4. Use `DomainException` for Domain invariant violations.
+5. Domain errors belong to the owning Aggregate.
+6. Errors related to dependent Entities belong to their Aggregate's error definitions.
+7. Handlers return application failures through Result abstractions.
+8. Domain Entities must not depend on HTTP response types.
+9. Handlers must not return HTTP-specific response types.
+10. Endpoints translate application Results into HTTP responses.
+11. Resource ownership checks must be performed at the appropriate application boundary.
+12. Validators handle input validation, not all Domain invariants.
+13. Repositories must not hide unexpected persistence failures.
+14. Unhandled exceptions must be processed by centralized exception-handling infrastructure.
+15. Public HTTP responses must not expose internal exception details.
+16. Do not introduce duplicate error-handling mechanisms for individual Features.
 
-All middleware responses are returned in JSON format.
+## 10. Related Documentation
 
-## 5. Authentication Errors
+| Document | Responsibility |
+|---|---|
+| `docs/architecture.md` | Overall Backend architecture and project boundaries |
+| `docs/backend/application-flow.md` | Endpoint, Wolverine, Handler, and application execution flow |
+| `docs/backend/domain-modeling.md` | Aggregate Roots, Entities, Value Objects, and Domain rules |
+| `docs/backend/persistence.md` | EF Core, repositories, queries, and persistence |
+| `docs/backend/validation.md` | FluentValidation and Domain validation boundaries |
+| `docs/backend/testing.md` | Backend testing infrastructure and conventions |
 
-JWT authentication errors are handled directly through `JwtBearerEvents`, rather than through `ExceptionHandlingMiddleware`.
+Related Skills:
 
-This is because JWT authentication is performed within a separate ASP.NET Core authentication pipeline.
-
-The following responses are currently defined:
-
-| Situation | HTTP Status Code | Response |
-|---|---|---|
-| Expired Access Token | 401 Unauthorized | `{ "message": "Access token expired", "code": "token-expired" }` |
-| Authentication Challenge | 401 Unauthorized | `{ "message": "Unauthorized", "code": "unauthorized" }` |
-
-These responses use a separate format and do not go through the standard `ErrorResponse` handling.
-
-Do not move JWT authentication error handling into `ExceptionHandlingMiddleware` or the Domain error definitions.
-
-## 6. Error Handling Flow
-
-The error handling flow depends on where the failure occurs.
-
-### 6.1. Feature Result
-
-1. The Endpoint dispatches a Command or Query to Wolverine.
-2. The Handler executes the use case.
-3. If an expected failure occurs, the Handler returns a failed Result containing the corresponding Error.
-4. The Endpoint uses `ResultExtensions` to create the HTTP response.
-
-### 6.2. DomainException
-
-1. A Domain operation violates a business rule or invariant.
-2. The Domain Model throws `DomainException` with the corresponding Domain Error.
-3. The exception propagates through the request processing pipeline.
-4. `ExceptionHandlingMiddleware` catches the exception.
-5. The middleware determines the HTTP status code using `Error.ToStatusCode()`.
-6. The middleware creates a JSON error response.
-
-### 6.3. ValidationException
-
-1. FluentValidation detects invalid request or Command data.
-2. A `ValidationException` is thrown.
-3. `ExceptionHandlingMiddleware` catches the exception.
-4. The middleware returns HTTP 400 with validation details.
-
-### 6.4. JWT Authentication Error
-
-1. ASP.NET Core performs JWT authentication.
-2. `JwtBearerEvents` handles the authentication error.
-3. The corresponding HTTP 401 response is returned without involving `ExceptionHandlingMiddleware`.
+- `feature-implementation`;
+- `domain-modeling`;
+- `api-endpoint`;
+- `test-writing`.

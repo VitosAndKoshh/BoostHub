@@ -1,248 +1,540 @@
 # Domain Modeling
 
-## 1. General Principles
+## 1. Purpose
+
+This document defines the Domain Modeling conventions used in the BoostHub Backend.
+
+It describes:
+
+- Domain layer responsibilities;
+- Aggregate boundaries;
+- Aggregate Roots and dependent Entities;
+- Value Objects;
+- Entity creation and state management;
+- Domain invariants;
+- Domain errors and exceptions;
+- Domain services;
+- Relationships between Aggregates.
+
+The Domain Model is responsible for representing business concepts and enforcing business rules independently of HTTP, database, and other infrastructure concerns.
+
+## 2. Domain Layer Responsibilities
 
 The Domain layer contains the core business model of BoostHub.
 
 It is responsible for:
-- Business entities and their state.
-- Aggregate Roots and aggregate boundaries.
-- Value Objects.
-- Domain invariants and business rules.
-- Domain-specific errors and exceptions.
 
-Domain logic must remain independent of application, infrastructure, and HTTP concerns.
+- Representing business entities and concepts;
+- Defining Aggregate boundaries;
+- Enforcing business invariants;
+- Controlling state transitions;
+- Defining Value Objects;
+- Representing Domain errors;
+- Maintaining consistency within Aggregates.
 
-Do not place use-case orchestration, persistence logic, HTTP-specific behavior, or infrastructure dependencies in the Domain layer.
+The Domain layer must not depend on:
 
-## 2. Domain Structure
+- ASP.NET Core;
+- Wolverine;
+- Entity Framework Core;
+- PostgreSQL;
+- HTTP request or response types;
+- Infrastructure-specific implementations;
+- Application Handlers.
 
-The Domain project is organized around aggregates.
+Domain logic must remain independent of the technologies used to execute and persist application operations.
 
-Each domain folder represents one aggregate.
+## 3. Domain Structure
 
-The class whose name corresponds to the folder name, with the `Entity` suffix, is the Aggregate Root of that aggregate.
+Each folder directly under the Domain project represents a separate Aggregate.
+
+The folder name determines the corresponding Aggregate Root Entity name.
 
 Example:
 
 ```text
 Core.Domain/
-├── Abstractions/
-│   ├── AggregateRootBase.cs
-│   ├── DomainException.cs
-│   ├── EntityBase.cs
-│   ├── EntityStatus.cs
-│   └── ValueObjectBase.cs
 ├── Account/
 │   ├── AccountEntity.cs
-│   ├── AccountIdentityEntity.cs
-│   └── GamePlatformAccountEntity.cs
+│   ├── AccountErrors.cs
+│   └── ...
+├── Booster/
+│   ├── BoosterEntity.cs
+│   ├── BoosterApplicationEntity.cs
+│   ├── BoosterErrors.cs
+│   └── ...
 ├── Order/
 │   ├── OrderEntity.cs
-│   ├── OrderConfirmationEntity.cs
-│   └── OrderDisputeEntity.cs
-└── ValueObjects/
-    ├── Nickname.cs
-    └── Price.cs
+│   ├── OrderErrors.cs
+│   └── ...
+└── ...
 ```
 
-In this structure:
-- `Account/AccountEntity.cs` is the Aggregate Root of the Account aggregate.
-- `AccountIdentityEntity` and `GamePlatformAccountEntity` are dependent Entities belonging to the Account aggregate.
-- `Order/OrderEntity.cs` is the Aggregate Root of the Order aggregate.
-- `OrderConfirmationEntity` and `OrderDisputeEntity` are dependent Entities belonging to the Order aggregate.
+The `<FolderName>Entity` class is the Aggregate Root of its folder.
 
-When adding a new aggregate:
-1. Create a folder named after the aggregate.
-2. Create its Aggregate Root using the `<AggregateName>Entity` naming convention.
-3. Place its dependent Entities in the same folder.
-4. Keep aggregate-related domain errors and codes in the same folder.
+Aggregate-specific Value Objects should be placed according to their actual ownership and reuse requirements. Do not impose an additional folder-placement convention that does not reflect the existing Domain design.
 
-Do not create additional aggregate folders for dependent Entities.
+## 4. Aggregate Roots
 
-## 3. Entities and Aggregate Roots
+An Aggregate Root is the entry point for accessing and modifying the state of its Aggregate.
 
-### 3.1. Base Classes
+Every Aggregate Root must:
 
-All entities must inherit from the appropriate base class:
+- Inherit from `AggregateRootBase<Guid>`;
+- Protect its internal state;
+- Enforce Aggregate invariants;
+- Control changes to dependent Entities;
+- Expose only the operations required by the Domain and application layers.
 
-- Aggregate Roots inherit from `AggregateRootBase<Guid>`.
-- Dependent Entities inherit from `EntityBase<Guid>`.
+Example:
 
-Use these base classes consistently. Do not inherit an Aggregate Root directly from `EntityBase<Guid>`.
+```csharp
+public sealed class OrderEntity : AggregateRootBase<Guid>
+{
+    private readonly List<OrderConfirmationEntity> _confirmations = [];
 
-### 3.2. Constructors and Creation
+    public IReadOnlyCollection<OrderConfirmationEntity> Confirmations =>
+        _confirmations.AsReadOnly();
 
-Entities should expose controlled creation through static factory methods named `Create`.
+    private OrderEntity()
+    {
+    }
 
-Constructors should follow these rules:
-- A private parameterless constructor must be provided for Entity Framework Core.
-- Constructors used for normal creation should not be publicly accessible.
-- Required data must be supplied during creation.
-- Factory methods are responsible for validating input and establishing a valid initial state.
+    public static OrderEntity Create(/* parameters */)
+    {
+        // Validate input and create the Aggregate.
+    }
 
-Do not expose unrestricted public constructors that allow entities to be created in an invalid state.
+    public void Confirm(/* parameters */)
+    {
+        // Apply the state transition.
+    }
+}
+```
 
-### 3.3. Properties and State Changes
+This example illustrates the intended structure. Actual properties, methods, and factory signatures must follow the requirements of the specific Aggregate.
 
-Entity properties must not expose unrestricted public setters.
+### 4.1. Aggregate Boundaries
 
-Use:
-- `get` for immutable properties.
-- `init` for properties that are assigned only during initialization.
-- `private set` for properties whose values can change through entity behavior.
+An Aggregate defines a consistency boundary.
 
-State changes should be implemented through explicit methods rather than direct property assignment from outside the entity.
+Its Aggregate Root is responsible for maintaining invariants across the Aggregate's internal objects.
 
-Prefer methods that describe the business operation being performed.
+A dependent Entity must not be treated as an independently managed Aggregate.
 
-Avoid exposing internal state mutation mechanisms to other layers.
+Application code must access and modify dependent Entities through their owning Aggregate Root.
 
-### 3.4. Collections
+### 4.2. Dependent Entity Modifications
 
-When an entity owns a collection of dependent entities:
-- Keep the mutable collection private.
-- Expose it as `IReadOnlyCollection<T>` or another suitable read-only abstraction.
-- Provide methods for adding, updating, or removing collection items where appropriate.
+All changes to dependent Entities must go through their owning Aggregate Root.
 
-Do not expose mutable collections that allow external code to bypass entity behavior.
+This applies to:
 
-## 4. Aggregate Boundaries
+- Creating dependent Entities;
+- Updating dependent Entity state;
+- Changing dependent Entity status;
+- Removing dependent Entities;
+- Executing operations that affect multiple objects inside the Aggregate.
 
-Each aggregate has exactly one Aggregate Root, identified by the domain folder structure.
+For example, if `BoosterApplicationEntity` belongs to the `Booster` Aggregate, application code must not directly call its state-changing methods.
 
-Aggregate Roots inherit from `AggregateRootBase<Guid>`. Their dependent Entities inherit from `EntityBase<Guid>`.
+Instead, the operation must be exposed through `BoosterEntity`.
 
-Aggregate boundaries define ownership and consistency responsibilities.
+Conceptually:
 
-### Current Implementation
+```csharp
+public sealed class BoosterEntity : AggregateRootBase<Guid>
+{
+    private readonly List<BoosterApplicationEntity> _applications = [];
 
-The current implementation does not yet enforce that every modification of a dependent Entity must be performed through its Aggregate Root.
+    public void ApproveApplication(Guid applicationId)
+    {
+        var application = _applications.FirstOrDefault(
+            x => x.Id == applicationId);
 
-Feature Handlers may currently modify dependent Entities directly.
+        if (application is null)
+            throw new DomainException(BoosterErrors.ApplicationNotFound);
 
-Do not assume this future restriction is already enforced in the existing code.
+        application.Approve();
+    }
+}
+```
 
-### Future Architectural Direction
+The example is illustrative. Use the actual error and method conventions of the project.
 
-The intended direction is to make Aggregate Roots the entry point for modifications to their dependent Entities.
+The owning Aggregate Root must control the operation and ensure that its invariants remain valid.
 
-In the future:
-- External layers should request state changes through the Aggregate Root.
-- Aggregate Roots should control modifications to their dependent Entities.
-- Dependent Entities should not be independently modified from Feature Handlers.
-- Business invariants involving the aggregate should be enforced within the Aggregate Root.
+## 5. Entities
 
-When implementing new functionality, do not introduce unnecessary coupling between aggregates. Cross-aggregate operations should be coordinated by the Feature Handler rather than allowing one aggregate to directly modify another aggregate's state.
+Entities are objects identified by their identity rather than solely by their attributes.
 
-Do not perform a broad aggregate-boundary refactoring as part of an unrelated feature task.
+The project uses the following base types:
 
-## 5. Navigation Properties and Persistence
+| Type | Purpose |
+|---|---|
+| `AggregateRootBase<Guid>` | Base class for Aggregate Roots |
+| `EntityBase<Guid>` | Base class for dependent Entities |
 
-Domain entities do not use Entity Framework navigation properties.
+Dependent Entities must inherit from `EntityBase<Guid>`.
 
-Relationships between entities are represented through identifiers and configured in the persistence layer.
+They must not inherit from `AggregateRootBase<Guid>` unless they represent an independently defined Aggregate Root.
 
-Entity Framework Core configuration belongs in the outbound persistence adapter, not in the Domain layer.
+### 5.1. Entity State
 
-Do not introduce:
-- EF Core attributes into domain entities.
-- Persistence-specific base classes or interfaces into the Domain layer.
-- Navigation properties solely to simplify database queries.
+Entities must protect their state.
 
-When a use case requires data from multiple entities or aggregates, the persistence layer should retrieve the required data through the appropriate query or repository.
+Use private setters or other encapsulation mechanisms rather than public setters.
+
+State changes must be performed through explicit methods that represent meaningful Domain operations.
+
+Avoid exposing generic state mutation methods that allow arbitrary changes without enforcing business rules.
+
+For example:
+
+```csharp
+public void Activate()
+{
+    if (Status != AccountStatus.Pending)
+        throw new DomainException(AccountErrors.InvalidStatusTransition);
+
+    Status = AccountStatus.Active;
+}
+```
+
+The exact transition rules depend on the business requirements of the Entity.
+
+### 5.2. Entity Construction
+
+Entities should be created through explicit factory methods.
+
+The standard approach is:
+
+- A private parameterless constructor for EF Core;
+- A factory method such as `Create(...)` for application and Domain usage;
+- Validation of required input during creation;
+- Initialization of the Entity in a valid state.
+
+Example:
+
+```csharp
+public sealed class AccountEntity : AggregateRootBase<Guid>
+{
+    public string Nickname { get; private set; }
+
+    private AccountEntity()
+    {
+    }
+
+    private AccountEntity(string nickname)
+    {
+        Nickname = nickname;
+    }
+
+    public static AccountEntity Create(string nickname)
+    {
+        if (string.IsNullOrWhiteSpace(nickname))
+            throw new DomainException(AccountErrors.InvalidNickname);
+
+        return new AccountEntity(nickname);
+    }
+}
+```
+
+Do not expose public constructors that allow application code to bypass the intended creation rules.
 
 ## 6. Value Objects
 
 Value Objects represent concepts defined by their values rather than by identity.
 
-Value Objects:
-- Inherit from `ValueObjectBase`.
-- Use value-based equality.
-- Must be immutable after creation.
-- Have private constructors.
-- Expose static factory methods named `Create`.
-- Validate their input during creation.
+They should be immutable.
 
-Use get-only properties. Do not introduce public setters, private setters, or `init` setters for Value Object state.
+The project uses `ValueObjectBase` as the base type for Value Objects.
 
-A private parameterless constructor may be provided when required by Entity Framework Core materialization.
+A Value Object should:
 
-Shared Value Objects are located in the `ValueObjects/` directory.
+- Inherit from `ValueObjectBase`;
+- Have a private constructor;
+- Expose a factory method;
+- Protect its invariants;
+- Avoid mutable public state;
+- Implement value-based equality through the established base type.
 
-Do not assume that every Value Object must be placed in the same directory. Follow the existing project organization and avoid introducing arbitrary placement rules.
+Example:
 
-## 7. Domain Invariants and Exceptions
+```csharp
+public sealed class Money : ValueObjectBase
+{
+    public decimal Amount { get; }
+    public string Currency { get; }
 
-Domain invariants must be enforced within the Domain layer.
+    private Money(decimal amount, string currency)
+    {
+        Amount = amount;
+        Currency = currency;
+    }
 
-Entities and Value Objects are responsible for protecting their own valid state.
+    public static Money Create(decimal amount, string currency)
+    {
+        if (amount < 0)
+            throw new DomainException(MoneyErrors.InvalidAmount);
 
-When a domain operation violates an invariant:
-1. Identify the corresponding predefined Domain Error.
-2. Throw `DomainException` with that error.
+        if (string.IsNullOrWhiteSpace(currency))
+            throw new DomainException(MoneyErrors.InvalidCurrency);
 
-Do not introduce raw exceptions for expected domain rule violations.
+        return new Money(amount, currency);
+    }
+}
+```
 
-Do not move domain invariants into Feature Handlers or HTTP endpoints merely to simplify error handling.
+The example illustrates the general pattern. Follow the actual equality implementation and factory conventions of the existing project.
 
-Feature-level validation and use-case checks are separate responsibilities. A Feature Handler should perform use-case orchestration and checks that depend on application context, repositories, or the current user.
+### 6.1. Value Object Responsibilities
 
-Do not duplicate domain invariants in Feature Handlers unless an early validation check is necessary and the Domain layer remains responsible for enforcing the invariant.
+Value Objects should encapsulate validation and behavior related to the concept they represent.
 
-## 8. Domain Errors
+For example, a rating range should be responsible for validating its own boundaries.
 
-Domain errors are defined per aggregate.
+Do not move business rules into Handlers merely because the relevant data is represented by a Value Object.
 
-Each aggregate may contain:
-- `<AggregateName>Codes.cs`
-- `<AggregateName>Errors.cs`
+### 6.2. Value Object Reuse
 
-Errors belonging to dependent Entities should be grouped in the owning aggregate's error definitions rather than creating separate error classes for every dependent Entity.
+A Value Object may be used by multiple Aggregates when it represents a shared business concept.
 
-Follow the existing error naming, code, message, and `ErrorType` conventions.
+Do not create duplicate Value Objects for the same concept without a meaningful difference in their business semantics.
 
-Do not:
-- Define duplicate error codes.
-- Create errors for behavior that does not exist.
-- Introduce a new error-handling mechanism.
-- Place HTTP status codes or HTTP-specific behavior in Domain Errors.
+Conversely, do not force reuse when two concepts have different invariants or meanings.
 
-When a Feature Handler needs to return a domain-related failure, reuse the corresponding predefined Domain Error.
+## 7. Domain Invariants
 
-## 9. Adding or Modifying Domain Functionality
+An invariant is a condition that must always hold for a valid Domain object or Aggregate.
 
-When implementing domain functionality:
+Invariants must be enforced by the Domain Model.
 
-1. Identify the aggregate responsible for the behavior.
-2. Identify whether the change belongs to its Aggregate Root, a dependent Entity, or a Value Object.
-3. Place new domain types in the appropriate existing directory.
-4. Implement business rules and invariant checks in the Domain layer.
-5. Use the appropriate factory methods and behavior methods.
-6. Reuse existing Domain Errors where applicable.
-7. Update aggregate error definitions only when a genuinely new error is required.
-8. Ensure that the implementation does not introduce dependencies on Application, Infrastructure, or HTTP layers.
+Examples include:
 
-Before creating new abstractions, base classes, or architectural patterns, inspect the existing implementation and follow established conventions.
+- Required values cannot be empty;
+- An operation cannot be performed in an invalid state;
+- A completed operation cannot be completed again;
+- A dependent Entity must belong to the correct Aggregate;
+- A Value Object must contain valid values;
+- An Aggregate must preserve consistency across its dependent Entities.
 
-Do not perform unrelated refactoring while implementing a domain feature.
+### 7.1. Where to Enforce Rules
 
-## 10. Agent Guidelines
+Use the following responsibility boundaries:
 
-When working with the Domain layer:
+| Rule type | Responsibility |
+|---|---|
+| HTTP input format and binding | Endpoint |
+| Request-level validation | FluentValidation |
+| Domain object validity | Domain Model |
+| Aggregate invariants | Aggregate Root |
+| Value Object invariants | Value Object |
+| Application workflow and coordination | Handler |
+| Persistence constraints | Persistence layer and database |
 
-- Treat every domain folder as an aggregate.
-- Treat `<FolderName>Entity` as that aggregate's Aggregate Root.
-- Use `AggregateRootBase<Guid>` for Aggregate Roots.
-- Use `EntityBase<Guid>` for dependent Entities.
-- Keep dependent Entities in their owning aggregate's folder.
-- Preserve controlled entity creation and state mutation.
-- Keep Value Objects immutable.
-- Keep domain invariants inside the Domain layer.
-- Reuse predefined Domain Errors.
-- Do not assume future aggregate-boundary restrictions are already enforced.
-- Do not invent directory-placement rules for Value Objects.
-- Do not introduce persistence or HTTP dependencies into the Domain layer.
-- Do not refactor unrelated domain code without explicit task requirements.
+Validation in multiple layers is acceptable when each layer protects a different boundary.
 
-When existing code does not follow a documented convention, do not silently perform a broad refactoring. Report the discrepancy and ask for approval when resolving it is outside the scope of the assigned task.
+For example, FluentValidation may reject an empty nickname before the Handler executes, while `AccountEntity.Create()` must still reject an empty nickname when called from any other application path.
+
+The Domain Model must never rely exclusively on FluentValidation to remain valid.
+
+## 8. Domain Errors and Exceptions
+
+Domain errors are defined in the Domain project.
+
+Errors should be grouped by their owning Aggregate.
+
+For example:
+
+```text
+Core.Domain/
+├── Account/
+│   ├── AccountEntity.cs
+│   └── AccountErrors.cs
+├── Booster/
+│   ├── BoosterEntity.cs
+│   └── BoosterErrors.cs
+└── Order/
+    ├── OrderEntity.cs
+    └── OrderErrors.cs
+```
+
+Errors related to dependent Entities belong to the owning Aggregate's error definitions.
+
+Do not create separate error groups for dependent Entities unless the Domain structure explicitly defines them as independent Aggregates.
+
+### 8.1. Domain Exceptions
+
+The Domain Model uses `DomainException` to represent violations of Domain invariants.
+
+Throw a Domain Exception when an operation would leave a Domain object or Aggregate in an invalid state.
+
+Examples:
+
+- Invalid Entity creation;
+- Invalid state transition;
+- Invalid Value Object construction;
+- Violation of an Aggregate invariant.
+
+Domain Exceptions are handled by the application's exception-handling middleware.
+
+### 8.2. Domain Errors vs. Application Errors
+
+Not every application failure is a Domain invariant violation.
+
+Use Domain Exceptions for invalid Domain operations.
+
+Use application Result abstractions for expected use-case outcomes, such as:
+
+- Requested Entity does not exist;
+- The current user does not own the requested resource;
+- The operation is unavailable in the current application context;
+- A requested resource cannot be accessed.
+
+The distinction depends on the responsibility of the rule.
+
+Do not move application-specific concerns into the Domain merely to reuse an error type.
+
+Detailed error handling conventions are described in `docs/backend/error-handling.md`.
+
+## 9. Relationships Between Aggregates
+
+Aggregates must remain independent consistency boundaries.
+
+One Aggregate must not directly modify another Aggregate's internal state.
+
+When a use case involves multiple Aggregates, the application Handler coordinates the required operations.
+
+For example:
+
+```text
+Accept Offer Use Case
+        |
+        v
+AcceptOfferHandler
+        |
+        +------> Offer Aggregate
+        |
+        +------> Order Aggregate
+        |
+        v
+Application Result
+```
+
+The Handler coordinates the operation while each Aggregate remains responsible for its own invariants.
+
+### 9.1. Aggregate References
+
+Relationships between Aggregates should generally be represented through identifiers rather than direct object references.
+
+This keeps Aggregate boundaries explicit and avoids coupling their internal object graphs.
+
+Use the established Domain and persistence conventions when introducing references between Aggregates.
+
+### 9.2. Cross-Aggregate Consistency
+
+A use case that modifies multiple Aggregates must account for the consistency requirements of all involved operations.
+
+The application layer is responsible for coordinating the use case.
+
+The persistence layer is responsible for implementing the required persistence behavior and transaction boundaries.
+
+Do not assume that modifying multiple Aggregates automatically guarantees atomic persistence.
+
+## 10. Domain Services
+
+A Domain Service is appropriate when a business operation:
+
+- Belongs to the Domain;
+- Does not naturally belong to one Entity or Value Object;
+- Requires Domain concepts to perform its operation;
+- Represents meaningful Domain behavior.
+
+Do not create Domain Services for simple Entity operations.
+
+Do not put application workflow coordination, HTTP handling, database access, or infrastructure integration into Domain Services.
+
+If an operation coordinates multiple Aggregates as part of an application use case, it normally belongs in the application layer rather than a Domain Service.
+
+## 11. Domain Events
+
+Domain Events represent meaningful occurrences inside the Domain.
+
+They should describe something that has happened rather than request that something happen.
+
+Examples:
+
+- An Order was accepted;
+- A Booster Application was approved;
+- A Boost Request was created.
+
+Domain Events must represent actual business occurrences.
+
+Do not introduce events for ordinary method calls or technical operations that have no meaningful Domain significance.
+
+When introducing or modifying Domain Events, inspect the existing event model and dispatching infrastructure.
+
+Do not assume that an event is automatically persisted through an Outbox or delivered to external consumers unless that functionality is implemented and configured.
+
+## 12. EF Core Compatibility
+
+Domain Entities are mapped directly by EF Core.
+
+There is no separate persistence Entity model.
+
+Domain design must therefore remain compatible with the established EF Core mapping conventions.
+
+The following conventions apply:
+
+- Private parameterless constructors may be used by EF Core;
+- Entity state is protected through private setters;
+- Collections are encapsulated;
+- Value Objects must be mapped through the established configuration;
+- Persistence configuration belongs to the persistence adapter;
+- Domain Entities must not contain EF Core-specific configuration.
+
+Do not add persistence attributes or infrastructure dependencies to Domain classes without an established architectural reason.
+
+Detailed EF Core conventions are described in `docs/backend/persistence.md`.
+
+## 13. Domain Modeling Rules Summary
+
+The following rules are mandatory:
+
+1. Each Domain folder represents one Aggregate.
+2. The `<FolderName>Entity` class is its Aggregate Root.
+3. Aggregate Roots inherit from `AggregateRootBase<Guid>`.
+4. Dependent Entities inherit from `EntityBase<Guid>`.
+5. All changes to dependent Entities must go through their owning Aggregate Root.
+6. Aggregate Roots enforce their Aggregate invariants.
+7. Entities must protect their internal state.
+8. Entity creation must use the established factory pattern.
+9. Value Objects inherit from `ValueObjectBase`.
+10. Value Objects must be immutable and enforce their own invariants.
+11. Domain errors belong to the owning Aggregate.
+12. Domain invariant violations are represented through `DomainException`.
+13. Application workflow failures use application Result abstractions where appropriate.
+14. Aggregates must not directly modify other Aggregates.
+15. Cross-Aggregate use cases are coordinated by application Handlers.
+16. Domain classes must not depend on infrastructure or HTTP concerns.
+17. Domain Events must represent meaningful business occurrences.
+18. EF Core configuration belongs to the persistence layer.
+
+## 14. Related Documentation
+
+| Document | Responsibility |
+|---|---|
+| `docs/architecture.md` | Overall Backend architecture and project boundaries |
+| `docs/backend/application-flow.md` | Endpoint, Wolverine, Handler, and application execution flow |
+| `docs/backend/persistence.md` | EF Core, repositories, queries, and persistence |
+| `docs/backend/error-handling.md` | Result abstractions, Domain Exceptions, and HTTP error mapping |
+| `docs/backend/validation.md` | FluentValidation and Domain validation boundaries |
+| `docs/backend/testing.md` | Domain and integration testing conventions |
+
+Related Skills:
+
+- `domain-modeling`;
+- `feature-implementation`;
+- `ef-core-persistence`;
+- `test-writing`.

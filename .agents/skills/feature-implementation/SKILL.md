@@ -1,910 +1,735 @@
 ---
-name: feature-implementation
-description: Implement or extend backend features in BoostHub Core.Features, following the established architecture, feature conventions, application flow, domain behavior, persistence abstractions, Wolverine dispatching, transaction ownership, validation, error handling, and testing practices. Use when creating a new backend feature or modifying an existing feature's use case.
+name: domain-modeling
+description: Create and modify BoostHub Domain Aggregates, Aggregate Roots, dependent Entities, Value Objects, Domain Errors, and business behavior while enforcing Aggregate boundaries, encapsulation, invariants, and EF Core compatibility.
 ---
 
-# Feature Implementation
+# Domain Modeling
 
 ## Purpose
 
-This Skill defines how to implement new backend Features and extend existing Features in BoostHub.
+This Skill defines how to create and modify Domain models in BoostHub.
 
-The objective is to deliver complete, maintainable, production-minded implementations that follow the established architecture and project conventions.
+The objective is to keep business rules, state transitions, and invariants inside the Domain layer while enforcing the established Aggregate boundaries and preserving compatibility with the persistence architecture.
 
-A Feature must not be reduced to the smallest implementation that merely makes its primary operation work.
+Domain models must represent valid business concepts and prevent invalid states from being introduced through application code.
 
-A successful happy path is necessary, but it is not sufficient. Implement the relevant validation, error handling, domain rules, persistence behavior, authorization, testing, and edge cases required by the use case.
+Do not treat Domain Entities as simple data containers.
 
-The goal is appropriate implementation quality, not maximum code volume or unnecessary abstraction.
+Do not introduce additional DDD patterns or abstractions merely because they are commonly used in other projects. Follow the actual architecture and conventions of BoostHub.
 
 ## 1. Context and Preparation
 
-Before implementing a Feature:
+Before implementing Domain changes:
 
-1. Read `AGENTS.md`, `README.md`, and `architecture.md` if they have not already been reviewed during the current task or may have changed.
-2. Read the relevant backend documentation:
-   - `docs/backend/validation.md`
-   - `docs/backend/error-handling.md`
+1. Read `AGENTS.md`.
+2. Read `README.md` and `docs/architecture.md` when relevant or when their contents may have changed.
+3. Read the relevant backend documentation:
    - `docs/backend/domain-modeling.md`
-   - `docs/backend/application-flow.md`
+   - `docs/backend/error-handling.md`
    - `docs/backend/persistence.md`
-   - `docs/backend/testing.md`
-3. Read this Skill and other directly relevant Skills.
-4. Inspect the existing implementation patterns in the affected Feature and neighboring Features.
-5. Inspect relevant Domain Entities, Value Objects, Application ports, Repository contracts, Query contracts, Validators, Services, and persistence configurations.
-6. Inspect existing tests related to the affected use case or Domain behavior.
-7. Identify the complete execution flow and architectural boundaries involved.
+4. Read this Skill and other directly relevant Skills.
+5. Inspect the existing Domain folder and its Entity implementations.
+6. Inspect the base classes in `Core.Domain`.
+7. Inspect existing Domain Errors and their usage.
+8. Inspect the corresponding Repository contracts and implementations when Aggregate access is affected.
+9. Inspect the corresponding EF Core configurations when modifying persisted models.
+10. Identify which business invariants, Aggregate boundaries, and state transitions are affected.
 
-### Avoiding Redundant Inspection
+Reuse established patterns.
 
-- Reuse information already obtained during the current task.
-- Do not reread documents or reinspect files whose contents are already known and remain relevant.
-- Do not repeat successful builds or verification commands when no relevant code has changed.
-- Revisit previously inspected files only when a dependency, requirement, or implementation detail makes it necessary.
-- Prefer targeted inspection over exploring unrelated parts of the repository.
+If a business rule or Aggregate boundary is ambiguous, ask the user rather than inventing its expected behavior.
 
-Do not start implementation if a material architectural or business decision is unclear.
+## 2. Domain Layer Responsibilities
 
-Ask the user for clarification rather than inventing requirements or silently choosing a design that changes established conventions.
+`Core.Domain` owns:
 
-## 2. Feature Design
+- Domain Aggregates.
+- Aggregate Roots.
+- Dependent Entities.
+- Value Objects.
+- Domain Errors.
+- Domain-specific exceptions.
+- Business rules and invariants.
+- Entity state transitions.
 
-Before writing code, understand the requested functionality as a complete application use case.
+The Domain layer must not depend on infrastructure implementations or HTTP-specific types.
 
-Identify:
+Do not place the following responsibilities inside Domain models:
 
-- Its purpose and expected behavior.
-- Whether it belongs to an existing Feature or requires a new one.
-- Its entry point, such as an HTTP Endpoint or another established application entry point.
-- Its Command or Query.
-- Its Handler and required dependencies.
-- Its input validation requirements.
-- Its Domain operations and invariants.
-- Its Application ports and persistence requirements.
-- Its expected success result.
-- Its possible failure scenarios.
-- Its authorization requirements.
-- Its transaction boundaries.
-- Its logging requirements.
-- Its interaction with other Features, if applicable.
-- The test scenarios required to verify the behavior.
+- HTTP request or response handling.
+- Database access.
+- EF Core queries.
+- Repository implementations.
+- Application use case orchestration.
+- Authorization infrastructure.
+- External service communication.
+- Logging infrastructure.
 
-Do not assume every Feature requires every component.
+Domain models must remain independent of the application execution mechanism.
+
+## 3. Aggregate Structure
+
+Every Domain folder represents one Aggregate.
+
+The Entity named `<FolderName>Entity` is the Aggregate Root of that folder.
 
 For example:
-- A read-only Query does not require a transaction.
-- A Command without externally supplied input may not require a dedicated Validator.
-- A use case that does not expose an HTTP endpoint does not require an Endpoint.
-- A simple operation does not require a Service if its logic belongs naturally in the Handler or Domain Entity.
 
-Choose components according to their actual responsibilities.
+```text
+Core.Domain/
+└── Account/
+    ├── AccountEntity.cs
+    ├── AccountErrors.cs
+    └── ...
+```
 
-Before implementation, ensure that the proposed design respects dependency boundaries and does not introduce unnecessary project references or circular dependencies.
+In this example, `AccountEntity` is the Aggregate Root.
 
-## 3. Feature Structure
+### 3.1. Aggregate Root
 
-Features are located in `Core.Features`.
+Aggregate Roots inherit from:
 
-Each Feature owns the application use cases and related components required for its functionality.
+```csharp
+AggregateRootBase<Guid>
+```
 
-Before creating a new Feature, inspect existing Features and determine whether the functionality can be implemented within an existing one.
+The Aggregate Root is the entry point for operations that modify its Aggregate.
 
-### 3.1. Established Components
+It is responsible for:
 
-Depending on the use case, a Feature may contain:
+- Protecting Aggregate invariants.
+- Controlling changes to its own state.
+- Coordinating changes to dependent Entities.
+- Ensuring that operations preserve the consistency of the Aggregate.
 
-- Endpoint
-- Handler
-- Command
-- Query
-- Validator
-- Projection
-- Mapper
-- Request
-- Response
-- Service
-- Query contract (`IQueries`)
+All modifications to dependent Entities must be performed through their owning Aggregate Root.
 
-These components are optional and must be created only when required.
+Application code must not retrieve a dependent Entity independently and modify it directly.
 
-Follow the actual directory and naming conventions of existing Features.
+### 3.2. Dependent Entities
 
-### 3.2. Structural Restrictions
+Dependent Entities inherit from:
 
-Agents may create new Features when required.
+```csharp
+EntityBase<Guid>
+```
 
-Inside an existing or new Feature, agents may create only components consistent with the established Feature structure.
+A dependent Entity belongs to its owning Aggregate and must not be treated as an independently managed Aggregate.
 
-Do not introduce new structural elements outside the established Feature, Queries, or Repository areas without explicit user approval.
+Rules:
 
-Examples requiring approval:
+- Dependent Entities must not have independent Repository contracts.
+- Dependent Entity modifications must be initiated through the owning Aggregate Root.
+- Dependent Entity state must not be modified directly by Feature Handlers or Services.
+- Dependent Entities must not expose public setters.
+- Their behavior methods must enforce their own local invariants where appropriate.
+- Aggregate-wide invariants must be enforced by the Aggregate Root.
 
-- New top-level directories.
-- New architectural layers.
-- New shared infrastructure directories.
-- New groups of cross-cutting components.
-- New abstractions that change the existing project organization.
+A dependent Entity may expose behavior methods, but application code must not invoke those methods directly to bypass its Aggregate Root.
 
-If a new structural element is necessary:
+The Aggregate Root must coordinate the operation and invoke the appropriate dependent Entity behavior internally.
 
-1. Stop before implementing it.
-2. Explain why it is needed.
-3. Describe the problem it solves.
-4. Identify its proposed location.
-5. Explain the dependencies it introduces.
-6. Wait for user approval.
+### 3.3. Aggregate Access and Repository Boundaries
 
-## 4. Implementation Quality
+Repositories manage Aggregate Roots.
 
-Implement complete use cases rather than minimal happy-path solutions.
+Rules:
 
-### 4.1. Commands and Queries
+- Each Aggregate has its corresponding Repository contract and implementation according to existing conventions.
+- Do not create independent Repositories for dependent Entities.
+- Retrieve dependent Entities through their owning Aggregate Root.
+- Do not introduce direct dependent Entity persistence operations from Feature Handlers.
+- Do not expose Repository implementations to the Domain layer.
 
-Use the established separation:
+If a use case needs to modify a dependent Entity, retrieve its Aggregate Root and invoke the corresponding Aggregate Root method.
 
-- A Command represents an operation that changes application or Domain state.
-- A Query represents an operation that retrieves data without changing application or Domain state.
+### 3.4. Cross-Aggregate Operations
 
-Commands and Queries must contain the input required by their corresponding use case.
+One Aggregate must not directly modify another Aggregate's state.
 
-Do not introduce HTTP-specific types or dependencies into Commands or Queries.
+When an application use case involves multiple Aggregates:
 
-Do not create unnecessary nested Commands or Queries when a direct Domain operation or existing Application abstraction is sufficient.
+1. Coordinate the operation in the appropriate Feature Handler or application Service.
+2. Retrieve each required Aggregate Root through its Repository.
+3. Invoke each Aggregate Root's public behavior methods.
+4. Preserve the invariants of each Aggregate independently.
+5. Respect the application's persistence and transaction configuration.
 
-### 4.2. Handlers
+Do not introduce direct references that allow one Aggregate to bypass another Aggregate Root's behavior.
 
-Handlers coordinate individual application use cases.
+Do not introduce Domain Services or additional coordination abstractions unless the business behavior genuinely requires them.
 
-A Handler must:
+## 4. Entity Modeling
 
-- Receive dependencies through constructor injection.
-- Coordinate the operations required by its use case.
-- Use Repository abstractions for Domain Entity access and modifications.
-- Use Feature Query contracts for database read operations.
-- Use Services for reusable application logic when necessary.
-- Use `IUnitOfWork` when persistence changes must be saved or executed transactionally.
-- Propagate failures correctly.
-- Respect cancellation tokens.
-- Return the appropriate result.
+Domain Entities inherit from either:
 
-Keep each Handler focused on one meaningful application operation.
+- `AggregateRootBase<Guid>` for Aggregate Roots.
+- `EntityBase<Guid>` for dependent Entities.
 
-Do not place unrelated reusable business logic inside Handlers.
+Follow the correct role of the Entity within its Aggregate.
 
-#### Handler-to-Handler Restrictions
+Do not introduce another Entity base class or modify the existing inheritance hierarchy without explicit approval.
 
-Handlers must not invoke other Handlers, either directly or through Wolverine.
+### 4.1. Entity Construction
 
-When a use case requires multiple operations, coordinate them within a single Handler.
+Entities must follow these conventions:
 
-If logic must be reused across multiple use cases, extract that logic into a Service.
+- Constructors are private.
+- New instances are created through a public static `Create` factory.
+- A private parameterless constructor is provided for EF Core.
+- The factory validates the initial state.
+- The factory must return a valid Entity or throw an appropriate Domain exception.
 
-Do not use Wolverine dispatching as a way to bypass this restriction.
+Example:
 
-This rule also applies when multiple operations must participate in the same transaction.
+```csharp
+public sealed class ExampleEntity : EntityBase<Guid>
+{
+    public string Name { get; private set; } = null!;
 
-### 4.3. Services
+    private ExampleEntity()
+    {
+    }
 
-Services contain reusable application logic shared across multiple use cases.
+    private ExampleEntity(Guid id, string name)
+    {
+        Id = id;
+        Name = name;
+    }
 
-Create a Service when:
-- The same application logic is required by multiple Handlers.
-- Extracting reusable logic makes the Handler clearer.
-- A specific application responsibility should be separated from use case orchestration.
+    public static ExampleEntity Create(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException(DomainErrors.Example.InvalidName);
+        }
 
-Current Feature Services follow these conventions:
+        return new ExampleEntity(Guid.NewGuid(), name);
+    }
+}
+```
 
-- Concrete classes without corresponding interfaces.
-- Scoped lifetime.
-- Reflection-based dependency injection registration.
+This example illustrates the construction convention. Adapt identifiers, properties, errors, and validation rules to the actual business model.
 
-Do not create a Service merely to move a small amount of code out of a Handler.
+Do not expose public constructors for general Entity creation.
 
-Do not use Services to hide or replace another complete Handler execution flow.
+Do not allow application code to instantiate Entities in ways that bypass their factories.
 
-### 4.4. Validation
+### 4.2. Property Accessibility
 
-Use FluentValidation for appropriate application input validation.
+Entity properties must use the appropriate accessibility:
+
+- `init` for properties that must not change after initialization.
+- `private set` for properties whose values may change through Entity behavior methods.
+
+Do not expose public setters.
+
+Do not use public `init` properties for state that must be controlled by Domain behavior after creation.
+
+Do not make mutable properties externally accessible merely to simplify mapping or persistence.
+
+### 4.3. State Changes
+
+All Entity state changes must happen through methods defined by the Entity itself.
+
+For Aggregate Roots, these methods also coordinate modifications to dependent Entities.
+
+Rules:
+
+- Validate new values before changing state.
+- Preserve the Entity's invariants after every operation.
+- Preserve Aggregate-wide invariants in the Aggregate Root.
+- Do not expose setters as an alternative to behavior methods.
+- Do not allow Handlers or Services to modify Entity state directly.
+- Avoid methods that simply expose internal setters without enforcing meaningful rules.
+
+If a state transition is invalid, reject it through the established Domain exception and error conventions.
+
+### 4.4. Entity Collections
+
+Collections may be used when they represent part of an Aggregate's state.
+
+Follow these rules:
+
+- Expose collections as `IReadOnlyCollection<T>`.
+- Keep the mutable collection private.
+- Do not expose mutable collection instances to application code.
+- Perform collection modifications through the owning Aggregate Root.
+- Enforce collection-related invariants inside the Aggregate Root.
+
+Example:
+
+```csharp
+private readonly List<ExampleItemEntity> _items = [];
+
+public IReadOnlyCollection<ExampleItemEntity> Items => _items.AsReadOnly();
+```
+
+Use the existing collection patterns where available.
+
+Do not introduce public mutable collections or unrestricted collection setters.
+
+### 4.5. Navigation Properties
+
+Domain Entities must not contain EF Core navigation properties.
+
+Relationships are represented through identifiers and persistence configuration.
+
+For example, use a foreign key property such as `UserId` rather than adding a `User` navigation property to the Domain Entity.
+
+Do not introduce navigation properties to simplify EF Core queries.
+
+If a query requires related data, retrieve it through the appropriate Feature Query contract and Projection.
+
+## 5. Value Object Modeling
+
+Value Objects represent immutable concepts whose identity is determined by their values rather than a separate Entity identifier.
+
+All current Value Objects inherit from `ValueObjectBase`.
+
+Inspect the existing base implementation and follow its equality conventions.
+
+### 5.1. Value Object Construction
+
+Value Objects must follow these rules:
+
+- Constructors are private.
+- Creation happens through a public static `Create` factory.
+- A private parameterless constructor is provided for EF Core compatibility.
+- The factory validates the supplied values.
+- Invalid values result in a `DomainException` containing the appropriate Domain Error.
+
+Example:
+
+```csharp
+public sealed class ExampleValue : ValueObjectBase
+{
+    public string Value { get; }
+
+    private ExampleValue()
+    {
+        Value = null!;
+    }
+
+    private ExampleValue(string value)
+    {
+        Value = value;
+    }
+
+    public static ExampleValue Create(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new DomainException(DomainErrors.Example.InvalidValue);
+        }
+
+        return new ExampleValue(value);
+    }
+
+    protected override IEnumerable<object?> GetEqualityComponents()
+    {
+        yield return Value;
+    }
+}
+```
+
+Adapt the example to the actual Value Object and its invariants.
+
+### 5.2. Immutability
+
+Value Objects must be fully immutable.
+
+Rules:
+
+- All properties use get-only accessors.
+- Do not use `private set` or `init` properties.
+- Values are assigned only during construction through the `Create` factory.
+- Do not expose methods that mutate the Value Object.
+- A changed value must be represented by creating another Value Object.
+
+Do not weaken immutability to simplify EF Core mapping.
+
+### 5.3. Equality
+
+Value Object equality must be based on `GetEqualityComponents()`.
+
+Rules:
+
+- Include every property that contributes to the Value Object's identity.
+- Exclude properties that do not participate in value equality, if such properties exist.
+- Preserve ordering and consistency of equality components.
+- Do not implement a separate equality mechanism unless the existing base type requires it.
+
+When adding or changing a property, review whether it must be included in equality.
+
+### 5.4. Value Object Organization
+
+Follow the existing Domain folder organization.
+
+Do not assume that every Value Object must be placed inside its owning Aggregate folder.
+
+Choose its location according to existing project conventions and the actual ownership and reuse requirements.
+
+Do not introduce new organizational conventions without approval.
+
+### 5.5. Conversions
+
+Implicit or explicit conversion operators may be introduced when they improve usability and preserve clear semantics.
+
+Use implicit conversions only when conversion is unambiguous and cannot hide meaningful validation or data loss.
+
+Use explicit conversions when the operation should be visible at the call site.
+
+Do not add conversion operators merely to reduce a small amount of code.
+
+## 6. Domain Invariants and Validation
+
+Domain invariants must be enforced by the Domain model itself.
+
+A valid Aggregate must remain valid throughout its lifetime.
+
+### 6.1. Creation Invariants
+
+Factories must validate the initial state.
 
 Consider:
 
 - Required values.
-- Empty or whitespace-only strings.
-- String length and format constraints.
+- Empty identifiers where applicable.
+- String constraints.
 - Numeric ranges.
-- Allowed enum values.
-- Collection constraints.
-- Cross-field validation.
-- Other constraints relevant to the use case.
+- Valid combinations of properties.
+- Relationships represented by identifiers.
+- Initial status or state.
+- Other business-specific constraints.
+
+Do not assume that application validation is sufficient to guarantee Domain integrity.
+
+### 6.2. State Transition Invariants
+
+Behavior methods must validate whether a requested operation is allowed in the current state.
+
+For example, a status transition must consider the current status and the permitted next status.
+
+The Aggregate Root must enforce invariants that depend on multiple Entities or the Aggregate's overall state.
+
+Do not implement state changes as unrestricted property assignments.
+
+### 6.3. Validation Boundaries
+
+Use the correct layer for each type of validation:
+
+- FluentValidation validates incoming application input.
+- Domain factories validate Entity and Value Object creation.
+- Domain behavior methods validate state transitions and business invariants.
+- Aggregate Roots enforce Aggregate-wide invariants.
+- Persistence constraints protect database integrity.
+
+These layers complement one another.
+
+Do not move business invariants exclusively into FluentValidation or database constraints.
+
+Do not duplicate every application validation rule inside the Domain without a Domain-level reason.
+
+## 7. Domain Errors and Exceptions
+
+Domain Errors belong to `Core.Domain`.
+
+When a Domain operation violates an invariant, throw the established `DomainException` with a corresponding Domain Error.
+
+### 7.1. Error Definitions
+
+Follow the existing Domain Error organization and naming conventions.
 
 Rules:
 
-- Create Validators inside the corresponding Feature.
-- Create a Validator only when meaningful validation is required.
-- Do not duplicate Domain invariants unnecessarily.
-- Do not rely exclusively on Domain factories to validate all incoming application input.
-- Do not use Validators as a replacement for Domain integrity.
-- Follow established validation conventions and error handling.
+- Define errors centrally using the existing Domain Error structure.
+- Keep Aggregate-specific errors with the corresponding Aggregate's Domain Error definitions.
+- Errors related to dependent Entity behavior belong to the owning Aggregate's error definitions.
+- Use descriptive names that communicate the violated business rule.
+- Provide meaningful error messages.
+- Use the appropriate error code and HTTP status mapping conventions.
+- Reuse an existing error when it represents the same business condition.
 
-Wolverine automatically executes registered FluentValidation Validators through its validation pipeline.
+Do not create duplicate errors for identical conditions.
 
-Do not invoke FluentValidation manually from Handlers.
+Do not define Domain Errors inside Feature Handlers or HTTP Endpoints.
 
-Domain Entities and Value Objects must independently enforce their own invariants.
+### 7.2. DomainException
 
-See `validation.md` for detailed validation rules.
-
-### 4.5. Domain Integrity
-
-Business rules belong in the Domain model.
+Use `DomainException` for violated Domain invariants.
 
 Rules:
 
-- Use static `Create` factories to create Domain Entities and Value Objects.
-- Use Domain behavior methods to perform Entity state changes.
-- Preserve encapsulation.
-- Enforce Domain invariants independently of Application validation.
-- Keep Value Objects fully immutable.
-- Avoid exposing mutable collections or unrestricted setters.
-- Do not bypass Domain methods by directly manipulating Entity state from Handlers.
-- Do not move business rules into Endpoints, Validators, or persistence configurations merely for convenience.
+- Throw it from Entity factories, Value Object factories, or Domain behavior methods when appropriate.
+- Pass the relevant Domain Error.
+- Do not use it for ordinary application control flow.
+- Do not catch it inside the Domain model merely to convert it into another result type.
+- Do not replace it with generic exceptions when an established Domain Error exists.
 
-When an operation violates a Domain invariant, the corresponding Domain object must throw a `DomainException` containing the appropriate Domain Error.
+Domain exceptions are handled by the application's existing exception middleware.
 
-Application Handlers coordinate use cases. They must not become containers for Domain logic.
+Do not convert Domain exceptions into `ResultBase` inside Domain models.
 
-Follow the `domain-modeling` Skill for detailed Entity, Value Object, and Domain Error rules.
+See `docs/backend/error-handling.md` for the complete error propagation and HTTP mapping behavior.
 
-### 4.6. Error Handling
+## 8. Entity Identity and Base Classes
 
-Use the established Result and error abstractions.
+Inspect `EntityBase<Guid>` and `AggregateRootBase<Guid>` before implementing changes related to identity or equality.
 
 Rules:
 
-- Represent expected Application-level failures through `ResultBase` or `ResultBase<T>`.
-- Use established Domain Errors for Domain invariant violations.
-- Preserve established error codes and response conventions.
-- Propagate failed Results correctly.
-- Do not silently ignore failed Results.
-- Do not convert meaningful errors into generic failures.
-- Do not use exceptions for ordinary Application control flow.
-- Do not catch exceptions unless the current layer can meaningfully handle, translate, or enrich them.
-- Do not swallow unexpected exceptions.
-- Avoid redundant error handling when existing middleware or infrastructure already handles the situation.
+- Follow the identity behavior implemented by the existing base classes.
+- Do not introduce a second identifier property.
+- Do not override equality or identity behavior without a concrete requirement.
+- Do not change the base class implementation to accommodate one Entity without understanding the impact on all existing models.
 
-Consider relevant failure scenarios:
+### 8.1. AggregateRootBase
 
-- Missing entities.
-- Duplicate records.
-- Invalid relationships.
-- Invalid state transitions.
-- Unauthorized operations.
-- Conflicting operations.
-- Failed persistence operations.
+`AggregateRootBase<Guid>` represents the base class for Aggregate Roots in BoostHub.
 
-Do not invent new error abstractions or HTTP response formats when established conventions already cover the scenario.
+Follow the Aggregate boundaries defined in this Skill.
 
-See `error-handling.md` for detailed error handling rules.
+Do not treat an Aggregate Root as an ordinary Entity whose dependent Entities can be modified independently.
 
-### 4.7. Logging and Observability
+Do not bypass Aggregate Root behavior merely because EF Core allows a dependent Entity to be loaded or tracked separately.
 
-Use the standard `ILogger<T>` abstraction when logging provides meaningful operational value.
+Any change to the behavior of `AggregateRootBase` requires reviewing its impact across all Aggregates and the persistence layer.
 
-Consider logging:
+## 9. EF Core Compatibility
 
-- Important application operations.
-- Significant state transitions.
-- Unexpected failures.
-- Missing or inconsistent application state.
-- Important persistence or integration failures.
+Domain models are persisted directly through EF Core.
 
-Logging should:
+There are no separate persistence Entity models.
 
-- Include useful contextual identifiers when available, such as `UserId`, `OrderId`, or other relevant Entity identifiers.
-- Use structured message templates rather than string interpolation.
-- Use appropriate log levels.
-- Avoid logging the same failure repeatedly at multiple layers.
-- Avoid logging expected business outcomes as errors.
-- Never expose passwords, password hashes, access tokens, refresh tokens, secrets, or other sensitive information.
+Domain modeling decisions must therefore remain compatible with the existing EF Core configuration approach.
 
-Do not add meaningless logs merely to increase the number of log statements.
+### 9.1. Constructors
 
-The current project uses standard `ILogger<T>`. Do not introduce Serilog or another logging framework without explicit approval.
+Entities and Value Objects must retain their private parameterless constructors for EF Core materialization.
 
-## 5. Persistence and Transactions
+Do not remove these constructors because application code must use factories.
 
-Follow the established persistence architecture.
+The EF Core constructor exists for persistence materialization, not general application creation.
 
-### 5.1. Persistence Abstractions
+### 9.2. Property Mapping
 
-Rules:
+Follow the existing configuration conventions:
 
-- Use Application ports and abstractions rather than depending directly on EF Core or PostgreSQL from application Features.
-- Use existing Repository contracts for Domain Entity access and modifications.
-- Use Feature-owned Query contracts for database read operations.
-- Do not introduce generic CRUD repositories.
-- Do not introduce universal persistence abstractions without a concrete need.
-- Do not use `AppDbContext` directly inside Handlers.
-- Do not implement database queries inside Handlers.
+- Each persisted Entity has a separate `IEntityTypeConfiguration<TEntity>` class.
+- Configurations are located in `Adapters.Outbound.Postgres/EntityConfigurations`.
+- Configurations are internal and sealed.
+- `AppDbContext` discovers configurations through `ApplyConfigurationsFromAssembly`.
 
-Each Entity has its own Repository contract and implementation.
+When adding a persisted property, review whether its EF Core configuration must also be updated.
 
-Query contracts and Projections belong to their respective Features. Their implementations belong in `Adapters.Outbound.Postgres`.
+Do not move EF Core configuration into Domain Entities.
 
-### 5.2. Query Implementation
+### 9.3. Value Object Mapping
 
-When a use case requires database reads:
+Value Objects are mapped using EF Core `OwnsOne`, including nested `OwnsOne` mappings when necessary.
 
-1. Define the Query contract inside the corresponding Feature.
-2. Define a Feature-specific Projection when required.
-3. Implement the Query contract in `Adapters.Outbound.Postgres`.
-4. Use EF Core and LINQ Query Syntax.
-5. Apply filtering and sorting before pagination.
-6. Return the Projection or `PagedResult<T>` as appropriate.
+When adding or changing a Value Object:
 
-Rules:
+- Review its owning Entity configuration.
+- Ensure all required properties are mapped.
+- Follow explicit column naming conventions.
+- Preserve the existing ownership mapping.
+- Do not introduce navigation properties into Domain models.
 
-- Use LINQ Query Syntax.
-- Do not use LINQ Method Syntax for database query construction.
-- Keep filtering, sorting, and pagination inside the persistence query.
-- Use `AsNoTracking` for read operations where appropriate.
-- Follow existing pagination conventions.
+### 9.4. Relationships
 
-A Projection is both the read model and response model. Do not introduce another DTO mapping layer without a concrete requirement.
+Relationships are configured through EF Core configuration.
 
-### 5.3. Transaction Ownership
+Follow existing conventions:
 
-Transaction management is performed manually by the Handler through `IUnitOfWork`.
+- Use foreign key properties on Domain Entities.
+- Configure relationships without Domain navigation properties.
+- Configure requiredness explicitly.
+- Configure delete behavior explicitly.
+- Use the appropriate foreign key constraints.
 
-For a single database save operation, use:
+Do not rely on EF Core conventions when the existing project explicitly configures the relationship.
 
-```csharp
-await unitOfWork.SaveChangesAsync(cancellationToken);
-```
+### 9.5. Enum Mapping
 
-For multiple operations that must be executed atomically, use:
+Enums are stored as strings according to the existing persistence convention.
 
-```csharp
-await unitOfWork.ExecuteInTransactionAsync(
-    async ct =>
-    {
-        // Database operations
-    },
-    cancellationToken);
-```
+When adding or changing an enum property, ensure its configuration follows the existing approach.
 
-`ExecuteInTransactionAsync` automatically calls `SaveChangesAsync` after the delegate completes successfully.
+Do not introduce a different storage representation without explicit approval.
 
-Do not call `SaveChangesAsync` separately inside the transaction delegate.
+For detailed EF Core and persistence procedures, use the `ef-core-persistence` Skill.
 
-The transaction is committed on success and rolled back when an exception occurs.
+## 10. Application Layer Interaction
 
-The implementation may use EF Core execution strategies to retry transient failures. Therefore, the transaction delegate may execute more than once.
-
-Do not perform non-idempotent external side effects inside retryable transaction callbacks.
-
-Do not introduce unnecessary transactions for operations that do not require them.
-
-See `persistence.md` for detailed persistence and transaction conventions.
-
-## 6. Wolverine and Application Flow
-
-Wolverine is used as the internal dispatcher between HTTP Endpoints and Handlers.
-
-Follow the existing dispatching mechanism.
+Domain models must be used through the established Application flow.
 
 Rules:
 
-- Dispatch Commands and Queries through Wolverine from their established entry points.
-- Keep Handlers focused on individual use cases.
-- Respect cancellation tokens.
-- Allow the configured validation pipeline to execute automatically.
-- Do not introduce a second dispatcher abstraction.
-- Do not manually invoke Handlers when the established architecture expects Wolverine dispatch.
-- Do not call another Handler through Wolverine.
-- Do not split a use case into multiple Handlers merely to increase the number of classes.
+- Handlers coordinate application use cases.
+- Repositories provide access to Aggregate Roots.
+- Handlers invoke Aggregate Root factories and behavior methods.
+- Aggregate Roots coordinate changes to their dependent Entities.
+- Services may coordinate reusable application logic.
+- Persistence is handled through the established Application and Wolverine pipeline.
 
-A multi-step use case must be coordinated within one Handler.
+Do not make Domain Entities depend on:
 
-Reusable logic should be extracted into Services rather than implemented through Handler-to-Handler calls.
+- `IUnitOfWork`.
+- Repository interfaces.
+- Wolverine.
+- FluentValidation.
+- HTTP abstractions.
+- Application Services.
+- Infrastructure implementations.
 
-Wolverine is not currently used for RabbitMQ or external message broker communication. Do not assume that broker integration exists.
+Do not introduce service dependencies into Entity constructors or factories.
 
-## 7. HTTP Endpoints and API Contracts
+Domain behavior must remain deterministic and independent of infrastructure.
 
-When a Feature exposes functionality through HTTP, follow the established Minimal API conventions.
+### 10.1. Modifying Dependent Entities
 
-### 7.1. Endpoint Responsibilities
+When a Feature Handler needs to modify a dependent Entity:
 
-Each Endpoint must implement `IEndpoint` and be located inside its corresponding Feature.
+1. Identify the owning Aggregate.
+2. Retrieve its Aggregate Root through the corresponding Repository.
+3. Call the Aggregate Root method that represents the requested business operation.
+4. Let the Aggregate Root validate the operation and coordinate the dependent Entity change.
+5. Persist the resulting Aggregate changes through the established application pipeline.
 
-Endpoints are responsible for:
+Do not retrieve a dependent Entity through an independent Repository.
 
-- Defining HTTP routes and methods.
-- Binding HTTP request parameters.
-- Applying authentication and authorization requirements.
-- Dispatching Commands or Queries through Wolverine.
-- Converting results into HTTP responses.
-- Providing accurate OpenAPI metadata.
+Do not call its state-changing methods directly from a Handler or Service.
 
-Keep Endpoints thin.
+If the Aggregate Root does not expose the required operation, add an appropriate behavior method to the Aggregate Root rather than bypassing it.
 
-Do not implement business logic or persistence operations inside Endpoints.
+## 11. Domain Events
 
-### 7.2. HTTP Dependencies
+Follow existing Domain Event conventions when working with Domain Events.
 
-HTTP-specific types from `Adapters.Inbound.Http` may be used only inside Endpoint classes within `Core.Features`.
+Do not introduce Domain Events merely to notify another part of the same synchronous application flow.
 
-Handlers, Commands, Queries, Validators, Projections, Services, and other Feature components must not depend on HTTP adapter types.
+Do not introduce event dispatching infrastructure, an outbox, or external messaging based on assumptions.
 
-Do not introduce HTTP dependencies into application use case contracts.
+When a requested business operation genuinely requires Domain Events:
 
-### 7.3. Routes and Responses
+1. Inspect the existing event abstractions and dispatching behavior.
+2. Determine the required event ownership and lifecycle.
+3. Identify persistence and transaction implications.
+4. Ask for approval before introducing new event infrastructure or changing the existing event lifecycle.
 
-Follow the established API route convention:
+Do not assume that RabbitMQ or an external message broker is already integrated.
 
-`/api/v1/`
+## 12. Domain Modeling Review
 
-This is a route segment convention, not a separate API versioning framework.
+Before considering a Domain change complete, review the following checklist.
 
-Use the existing response conventions:
+- [ ] The model belongs in `Core.Domain`.
+- [ ] The correct Aggregate folder is used.
+- [ ] The `<FolderName>Entity` is the Aggregate Root.
+- [ ] Aggregate Roots inherit from `AggregateRootBase<Guid>`.
+- [ ] Dependent Entities inherit from `EntityBase<Guid>`.
+- [ ] Dependent Entities are not managed through independent Repositories.
+- [ ] All dependent Entity modifications go through their owning Aggregate Root.
+- [ ] Aggregate-wide invariants are enforced by the Aggregate Root.
+- [ ] Entity constructors are private.
+- [ ] A private parameterless EF Core constructor exists.
+- [ ] Entity creation uses a static `Create` factory.
+- [ ] Value Object creation uses a static `Create` factory.
+- [ ] Value Objects are fully immutable.
+- [ ] Entity properties use the correct `init` or `private set` accessibility.
+- [ ] Entity state changes happen only through behavior methods.
+- [ ] Entity collections are exposed as `IReadOnlyCollection<T>`.
+- [ ] No EF Core navigation properties were introduced.
+- [ ] All relevant creation invariants are enforced.
+- [ ] All relevant state transition invariants are enforced.
+- [ ] Domain Errors follow established conventions.
+- [ ] Domain exceptions are used appropriately.
+- [ ] Value Object equality components are complete.
+- [ ] EF Core configurations are updated where necessary.
+- [ ] Application and infrastructure dependencies were not introduced into Domain.
+- [ ] No unapproved architectural abstractions or patterns were added.
 
-- Successful responses generally use HTTP 200.
-- Responses with data return a Projection or `PagedResponse<T>`, as appropriate.
-- Do not introduce new response wrappers or status code conventions without a concrete requirement.
+Apply only the items relevant to the changed model.
 
-Use existing Result-to-HTTP mapping through `ResultExtensions`.
+Do not add unnecessary code merely to satisfy the checklist.
 
-Do not expose Domain Entities directly as HTTP response models.
+## 13. Scope Control
 
-Do not introduce additional DTO mapping when a Feature Projection already represents the required response.
-
-### 7.4. Authorization
-
-Apply authorization at the Endpoint level using the established authorization conventions.
-
-These include:
-
-- `RequireAuthorization` for authenticated access.
-- `RequireRoles` for role-based access.
-
-When the use case requires resource ownership or other application-specific access checks, enforce them within the appropriate Handler or application logic.
-
-Do not assume that Endpoint authorization alone is sufficient for resource-level access control.
-
-Do not invent authorization policies or bypass the existing authorization implementation.
-
-### 7.5. OpenAPI Metadata
-
-Provide accurate OpenAPI metadata for each HTTP Endpoint.
-
-Include relevant:
-
-- Summary.
-- Description.
-- Response types.
-- Authorization requirements.
-- Other metadata required by the established conventions.
-
-Do not document behavior that the implementation does not actually provide.
-
-Follow the `api-endpoint` Skill for detailed Endpoint rules.
-
-## 8. Dependency Injection
-
-Register new dependencies through the established dependency injection mechanisms.
-
-Current conventions:
-
-- Feature Handlers are registered with Scoped lifetime through reflection.
-- Feature Services are registered with Scoped lifetime through reflection.
-- Query implementations are registered by the PostgreSQL adapter through reflection.
-- Repository implementations are registered by the PostgreSQL adapter through reflection.
-- Application ports are defined in their owning Application abstractions.
-- Infrastructure implementations are registered by their respective adapters.
+Domain modeling changes can affect persistence, application behavior, and API contracts.
 
 Rules:
 
-- Respect project ownership and dependency boundaries.
-- Use appropriate service lifetimes.
-- Avoid duplicate registrations.
-- Do not register implementations in unrelated projects merely for convenience.
-- Follow established naming conventions so reflection-based registration can discover implementations.
-- Do not introduce service locators or manual service resolution as a substitute for dependency injection.
+- Implement only the requested business behavior.
+- Do not silently change existing business rules.
+- Do not refactor unrelated Aggregates, Entities, or Value Objects.
+- Do not introduce new base classes or modeling abstractions without approval.
+- Do not weaken Aggregate boundaries to simplify application code.
+- Do not introduce speculative future requirements.
+- Do not add Domain Events or event dispatching infrastructure based on assumptions.
+- Do not introduce external dependencies into `Core.Domain`.
 
-Adding, removing, or updating NuGet packages requires explicit user approval.
+If a requested change requires modifying an existing architectural convention:
 
-## 9. Testing and TDD Workflow
+1. Explain why the change is necessary.
+2. Describe its impact.
+3. Identify the affected Aggregates and application components.
+4. Obtain approval before proceeding.
 
-Feature implementation follows a test-driven workflow.
+## 14. Testing
 
-Tests must verify the expected behavior of the use case, including relevant failure scenarios. Do not treat a successful happy path as sufficient verification.
+Domain behavior must be covered by the appropriate tests.
 
-The detailed test architecture, project structure, infrastructure, and conventions are defined in `docs/backend/testing.md`. This section describes how to apply those conventions when implementing Features.
+Use:
 
-### 9.1. Available Test Levels
+- `Domain.UnitTests` for isolated Entity, Aggregate Root, Value Object, and business rule behavior.
+- `Features.IntegrationTests` for application use cases that coordinate Domain behavior with persistence or other application components.
 
-BoostHub currently uses two test levels.
+When changing an Aggregate Root or dependent Entity:
 
-**Domain Unit Tests**
+- Test relevant creation behavior.
+- Test relevant state transitions.
+- Test Aggregate invariants.
+- Test that invalid operations are rejected.
+- Test dependent Entity changes through the Aggregate Root's public behavior.
 
-Located in `Domain.UnitTests`.
+Do not test dependent Entity behavior by bypassing its Aggregate Root when the behavior is part of an Aggregate operation.
 
-Use them to verify isolated Domain behavior, such as:
+Use the `test-writing` Skill for test structure, naming, assertions, test data, and execution procedures.
 
-- Entity creation.
-- Value Object creation and validation.
-- Business rules.
-- State transitions.
-- Domain Errors and exceptions.
+## 15. Verification
 
-Domain Unit Tests must not depend on databases, HTTP infrastructure, Dependency Injection containers, or application startup.
-
-**Feature Integration Tests**
-
-Located in `Features.IntegrationTests`.
-
-Use them to verify application use cases through the real application pipeline and PostgreSQL database.
-
-For HTTP Features, the integration test should exercise the actual request flow:
-
-```text
-HTTP Request
-    |
-    v
-Test Server
-    |
-    v
-Endpoint
-    |
-    v
-Wolverine
-    |
-    v
-Handler
-    |
-    v
-PostgreSQL
-    |
-    v
-HTTP Response
-```
-
-Integration tests verify HTTP responses and database state when relevant.
-
-Do not introduce a separate Application Unit Tests project without a concrete need and user approval.
-
-### 9.2. Define Test Scenarios Before Implementation
-
-Before writing the Feature implementation:
-
-1. Identify the expected successful behavior.
-2. Identify validation failures.
-3. Identify relevant Domain invariant violations.
-4. Identify missing or invalid related entities.
-5. Identify duplicate or conflicting operations.
-6. Identify authorization and resource ownership failures.
-7. Identify relevant state transition restrictions.
-8. Identify persistence-related failure scenarios where they can be meaningfully tested.
-
-Only include scenarios relevant to the requested use case.
-
-Do not create tests for hypothetical behavior that has no requirement or established business rule.
-
-### 9.3. Write Tests First
-
-Write the relevant tests before implementing the corresponding behavior.
-
-Follow this sequence:
-
-1. Define the expected behavior and scenarios.
-2. Write the tests.
-3. Run the tests and verify that they fail for the expected reason.
-4. Implement the minimum production code required to satisfy the tests.
-5. Run the targeted tests again.
-6. Extend the tests if implementation reveals additional relevant scenarios.
-7. Run the full test suite and build.
-
-A test that fails because of a compilation error, broken test infrastructure, or incorrect test setup does not demonstrate that the intended behavior is missing.
-
-Resolve test setup and compilation problems before relying on the test result.
-
-Do not write all production code first and add tests afterward merely to confirm that the implementation works.
-
-### 9.4. Choosing the Appropriate Test Level
-
-Choose the test level based on the behavior being verified.
-
-Use Domain Unit Tests when:
-
-- A Domain Entity or Value Object has behavior that must be verified independently.
-- A business invariant is enforced by the Domain model.
-- A state transition or factory method has meaningful behavior.
-
-Use Feature Integration Tests when:
-
-- A use case coordinates multiple application components.
-- A Handler interacts with persistence.
-- An Endpoint exposes the use case through HTTP.
-- Validation, authorization, or error mapping must be verified through the application pipeline.
-- The result must be verified against actual PostgreSQL state.
-
-Do not automatically create Domain Unit Tests for every Handler.
-
-Do not test implementation details that are already covered by a higher-level integration test unless an isolated Domain behavior independently requires verification.
-
-### 9.5. Domain Unit Test Conventions
-
-Follow the existing Domain Unit Tests structure:
-
-```text
-Domain.UnitTests/
-├── Entities/
-│   └── Account/
-│       └── Tests.cs
-└── ValueObjects/
-    ├── Nickname/
-    │   └── Tests.cs
-    └── DiscordNickname/
-        └── Tests.cs
-```
-
-Rules:
-
-- Organize tests by Domain Entity or Value Object.
-- Use `Tests.cs` as the test class name within its corresponding directory.
-- Place multiple `[Fact]` cases in the same class when they cover the same Domain component.
-- Split tests into separate classes only when the class becomes difficult to maintain.
-- Use xUnit assertions.
-- Verify returned values and resulting state.
-- Verify exception types and Domain Error codes when testing invalid Domain operations.
-- Do not use mocks in Domain Unit Tests.
-
-Example of the expected error assertion:
-
-```csharp
-var exception = Assert.Throws<DomainException>(
-    () => Nickname.Create(string.Empty));
-
-Assert.Equal(AccountErrors.InvalidNickname, exception.Error);
-```
-
-Follow the actual exception and error properties exposed by the Domain implementation.
-
-### 9.6. Feature Integration Test Conventions
-
-Organize integration tests by Feature and Use Case:
-
-```text
-Features.IntegrationTests/
-└── Booster/
-    └── Create/
-        └── Tests.cs
-```
-
-Rules:
-
-- Use one `Tests.cs` class per Use Case directory.
-- Place multiple `[Fact]` cases in that class for relevant scenarios.
-- Exercise the application through its established entry point.
-- Use the actual PostgreSQL Testcontainer.
-- Use `BoostHubApiFactory` to host the application.
-- Use the configured test authentication mechanism when authentication is required.
-- Assert HTTP status codes.
-- Assert response bodies when they are part of the relevant API contract.
-- Assert database state when the use case changes persistent state.
-- Verify both successful and unsuccessful scenarios.
-- Do not invoke Handlers directly when the purpose is to verify the complete HTTP application flow.
-
-For a successful write operation, verify the relevant persisted changes rather than relying only on the HTTP response.
-
-For an unsuccessful operation, verify the expected HTTP response and, where relevant, that no unintended database changes occurred.
-
-### 9.7. Test Infrastructure and Isolation
-
-Use the existing shared infrastructure from `Testing.Infrastructure`.
-
-Current components include:
-
-- `PostgresFixture` — PostgreSQL Testcontainer lifecycle, migrations, and Respawn configuration.
-- `BoostHubApiFactory` — test application host configuration.
-- `TestAuthHandler` — test authentication.
-- `TestData` — helper methods for preparing test data.
-- `appsettings.Testing.json` — test environment configuration.
-
-Rules:
-
-- Do not introduce another PostgreSQL container or database lifecycle mechanism for individual tests without a concrete need.
-- Use the existing xUnit collection and fixture.
-- Reset the database before each integration test through the established Respawn mechanism.
-- Do not assume that xUnit, `WebApplicationFactory`, or `DbContext` automatically resets database state.
-- Each test must prepare its own required data.
-- Do not rely on data created by another test.
-- Do not depend on test execution order.
-- Complete and dispose database operations and application scopes before the next database reset.
-
-The PostgreSQL container and database are shared through the fixture. Database state is reset between tests.
-
-### 9.8. Test Data
-
-Use `TestData` for reusable test data preparation.
-
-Rules:
-
-- Keep it as a simple helper class.
-- Provide straightforward methods for creating and adding required Domain Entities.
-- Reuse existing helper methods where appropriate.
-- Do not introduce Builders, Object Mothers, or complex fixture hierarchies.
-- Do not put test-specific assertions inside `TestData`.
-- Do not call `SaveChangesAsync` from `TestData` methods.
-
-The test itself owns persistence of its arranged data.
-
-For example:
-
-```csharp
-var testData = new TestData(dbContext);
-
-var account = await testData.CreateAccountAsync();
-var customer = await testData.CreateCustomerAsync();
-
-await dbContext.SaveChangesAsync();
-```
-
-Follow the actual method signatures and Entity relationships available in the current implementation.
-
-### 9.9. Mocking and External Dependencies
-
-Domain Unit Tests do not use mocks.
-
-Feature Integration Tests should use real application infrastructure and PostgreSQL.
-
-Do not mock:
-
-- `AppDbContext`;
-- `DbSet`;
-- Repository implementations;
-- PostgreSQL persistence behavior.
-
-NSubstitute is the established library for substituting external dependencies when required.
-
-Use substitutes only for dependencies that cannot or should not be used directly in the test environment.
-
-Do not replace real application components merely to make integration tests easier to write.
-
-Avoid unnecessary mocking and do not introduce mocks for dependencies whose behavior is part of the integration test's purpose.
-
-### 9.10. Test Independence and Assertions
-
-Each test must be independently executable.
-
-Follow Arrange / Act / Assert:
-
-- **Arrange** — prepare required data and dependencies.
-- **Act** — execute the operation being tested.
-- **Assert** — verify the externally observable result and relevant state.
-
-Rules:
-
-- Keep test setup focused on the scenario.
-- Use descriptive test method names.
-- Prefer `[Fact]` for individual scenarios.
-- Avoid shared mutable test state.
-- Do not depend on test order.
-- Do not assert implementation details when observable behavior is sufficient.
-- Assert both expected outcomes and relevant absence of unintended side effects.
-
-Use the existing xUnit conventions. Do not add another assertion library without explicit approval.
-
-## 10. Verification
-
-After implementation:
+After making Domain changes:
 
 1. Review the complete diff.
-2. Check for accidental changes outside the requested scope.
-3. Verify that project dependency boundaries are respected.
-4. Verify that no Handler invokes another Handler.
-5. Verify that validation and error handling follow established conventions.
-6. Verify persistence and transaction behavior.
-7. Verify that relevant test scenarios have been implemented.
-8. Run the targeted tests during development.
-9. Run the full test suite.
-10. Run `dotnet build`.
-11. Resolve build and test failures before considering the task complete.
-12. Review compiler warnings introduced by the changes.
-
-### 10.1. Running Tests
-
-Run all tests from the Backend Solution root:
-
-```bash
-dotnet test
-```
-
-Run selected tests during development with a filter:
-
-```bash
-dotnet test --filter "FullyQualifiedName~Booster.Create"
-```
-
-Use filtered execution for quick feedback while working on a specific Feature.
-
-Run the full test suite after completing the implementation and before committing.
-
-Do not rely only on filtered tests as final verification.
-
-### 10.2. Build and Commit Requirements
-
-Running both commands is mandatory before committing Backend changes:
-
-```bash
-dotnet build
-dotnet test
-```
-
-Both commands must complete successfully.
-
-Do not commit changes with known build or test failures.
-
-If a test cannot be executed because of an environmental issue, report the exact limitation. Do not claim that the test passed.
-
-Avoid repeating successful verification when no relevant code has changed.
+2. Verify that Entity and Value Object construction follows established conventions.
+3. Verify that all affected Aggregate invariants are enforced.
+4. Verify that dependent Entity changes go through the owning Aggregate Root.
+5. Verify that no forbidden dependencies were introduced.
+6. Review affected EF Core configurations.
+7. Run the relevant Domain Unit Tests.
+8. Run relevant Feature Integration Tests when application behavior or persistence is affected.
+9. Run `dotnet build`.
+10. Resolve build errors and relevant test failures before considering the task complete.
+11. Review compiler warnings introduced by the changes.
 
 Do not run Docker, Docker Compose, database migrations, or external infrastructure operations without explicit user approval.
 
-## 11. Scope Control
+## 16. Completion Report
 
-Implementation quality does not mean implementing unrelated functionality.
+After implementation, provide a concise report containing:
 
-Rules:
+1. Aggregates and Domain models created or modified.
+2. Business rules and invariants implemented.
+3. Aggregate Root behavior added or changed.
+4. Dependent Entity changes and how they are coordinated.
+5. Domain Errors added or reused.
+6. Value Object changes, if applicable.
+7. EF Core configuration changes, if applicable.
+8. Other affected application or persistence components.
+9. Tests added or modified.
+10. Build and test results.
+11. Remaining issues or decisions requiring user input.
 
-- Implement the requested use case completely within its intended scope.
-- Do not silently expand the task into adjacent Features.
-- Do not introduce speculative future requirements.
-- Do not refactor unrelated code.
-- Do not add abstractions for hypothetical future use cases.
-- Reuse existing infrastructure and conventions where appropriate.
-- Do not silently change the architecture or project structure.
-
-If a necessary architectural change exceeds the requested scope, explain why and ask for approval before proceeding.
-
-A smaller implementation is acceptable when it is genuinely sufficient. A deliberately incomplete implementation is not.
-
-## 12. Documentation
-
-Documentation must describe actual implementation behavior.
-
-Do not silently modify project documentation as part of Feature implementation.
-
-If implementation changes documented behavior, architecture, or conventions:
-
-1. Identify the affected documentation files.
-2. Explain what information is outdated.
-3. Report the required documentation changes.
-4. Wait for the appropriate user approval before changing documentation.
-
-Do not describe planned functionality as implemented.
-
-Testing architecture and conventions are documented in `docs/backend/testing.md`. Do not duplicate the entire testing documentation in Feature-specific documentation.
-
-## 13. Completion Report
-
-After implementation, provide a concise but informative report containing:
-
-1. Feature purpose and implemented use cases.
-2. Created and modified files.
-3. Important implementation decisions.
-4. How validation and error handling are handled.
-5. How authorization is enforced, when applicable.
-6. How persistence and transaction ownership work, when applicable.
-7. Tests added or modified and the scenarios they cover.
-8. Targeted and full test execution results.
-9. Build result.
-10. Branch name and commit information, if applicable.
-11. Pull Request link, if created.
-12. Remaining issues or decisions requiring user input.
-13. Documentation updates required, if any.
-
-Do not claim that something was verified if it was not.
-
-Do not describe planned functionality as implemented.
+Do not claim that behavior was verified if it was not.

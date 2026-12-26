@@ -1,94 +1,314 @@
 # Validation
 
-## 1. General Approach
+## 1. Purpose
 
-BoostHub uses two levels of data validation:
+This document defines validation conventions used in the BoostHub Backend.
 
-- **Application validation** — validates incoming Commands and Queries before executing the corresponding operation.
-- **Domain validation** — enforces business invariants within Domain Entities and Value Objects.
+It describes:
 
-These levels serve different purposes and do not replace each other.
+- FluentValidation integration;
+- Command and Query validation;
+- Validator responsibilities;
+- Validation boundaries between application and Domain layers;
+- Validation execution through Wolverine;
+- Handling validation failures;
+- Validation rules and implementation conventions.
 
-Application validation checks whether the input data is valid for a specific use case. Domain validation ensures that domain objects cannot enter an invalid state, regardless of where the data originates.
+The goal is to validate incoming application messages consistently while ensuring that Domain invariants remain protected independently of application-level validation.
 
-## 2. Application Validation
+## 2. Validation Architecture
 
-### 2.1. FluentValidation
+BoostHub uses FluentValidation for application-level validation.
 
-FluentValidation is used to validate Commands and Queries.
+FluentValidation is integrated into the Wolverine message processing pipeline.
 
-Validators are located directly within their respective Features, alongside the Command or Query they validate.
+Registered Validators are executed automatically before the corresponding Handler.
 
-Each Command or Query may have its own Validator if input validation is required. Creating a Validator when no validation is needed is optional.
+The general validation flow is:
 
-### 2.2. Wolverine Integration
+```text
+HTTP Request
+     |
+     v
+Endpoint
+     |
+     v
+Wolverine
+     |
+     v
+FluentValidation Pipeline
+     |
+     +------> Validation Failed
+     |              |
+     |              v
+     |       Validation Failure
+     |
+     v
+Handler
+     |
+     v
+Application Result
+```
 
-FluentValidation is integrated into the Wolverine pipeline through middleware.
+Validators are responsible for checking whether an incoming Command or Query satisfies its application-level input requirements.
 
-When processing a Command or Query, Wolverine automatically executes the corresponding Validator if one is registered.
+The Domain Model remains responsible for enforcing business invariants.
 
-Therefore, the Handler receives already validated input data and must not execute FluentValidation manually.
+## 3. Validator Responsibilities
 
-If validation fails, FluentValidation throws a `ValidationException`, and the corresponding Handler is not executed.
+A Validator is responsible for validating the input of a specific Command or Query.
 
-### 2.3. What Is Validated
+It may validate:
 
-Application validators may check:
+- Required values;
+- Empty strings;
+- String length;
+- Numeric ranges;
+- Collection constraints;
+- Input formats;
+- Relationships between input properties;
+- Other request-level constraints.
 
-- Presence of required values.
-- Input data formats.
-- Minimum and maximum lengths.
-- Allowed values.
-- Other constraints required by a specific use case.
+A Validator must not contain application use-case execution logic.
 
-The set of validations is determined by the requirements of each use case.
+It must not:
 
-## 3. Domain Validation
+- Modify Domain Entities;
+- Perform persistence operations;
+- Execute application workflows;
+- Invoke another Handler;
+- Construct HTTP responses;
+- Replace Domain invariant enforcement.
 
-### 3.1. Domain Invariants
+Validators should remain focused on input validation.
 
-Business invariants are enforced within Domain Entities and Value Objects.
+## 4. Validator Organization
 
-These validations ensure that a domain object always remains in a valid state.
+Validators belong to the Feature containing the corresponding Command or Query.
 
-Domain constraints must not depend on whether the data has passed Application validation. The domain must enforce its own integrity independently.
+A typical Feature structure may look like:
 
-### 3.2. Validation During Creation
+```text
+Features/
+└── Account/
+    └── Create/
+        ├── Endpoint.cs
+        ├── Handler.cs
+        ├── Command.cs
+        └── Validator.cs
+```
 
-Domain Entities and Value Objects are created through static factory methods named `Create`.
+The exact files depend on the requirements of the Feature.
 
-Relevant business invariants are validated during creation.
+Do not create a separate global validation project or move Feature-specific Validators into unrelated locations.
 
-If the provided values violate domain constraints, a `DomainException` is thrown with the corresponding Domain Error.
+Each Validator should be named according to the message it validates.
 
-### 3.3. Validation During State Changes
+For example:
 
-All Entity state changes must be performed through its internal behavior methods.
+- `CreateAccountValidator`;
+- `CreateBoostRequestValidator`;
+- `AcceptOfferValidator`;
+- `GetOrderByIdValidator`.
 
-These methods are responsible for validating domain rules before changing the object's state.
+Follow existing naming conventions when modifying an established Feature.
 
-External code must not bypass these validations by directly modifying Entity properties.
+## 5. Command Validation
 
-## 4. Separation of Responsibilities
+Commands represent operations that may change application state.
 
-Application validation and Domain validation should not duplicate each other unnecessarily.
+Their Validators should verify that the supplied input satisfies the requirements for executing the corresponding use case.
 
-| Application Validation | Domain Validation |
+Examples:
+
+- Required identifiers are valid;
+- Required strings are not empty;
+- Numeric values are within acceptable input ranges;
+- Collections satisfy required size constraints;
+- Mutually dependent input properties are consistent.
+
+Example:
+
+```csharp
+public sealed class CreateExampleValidator
+    : AbstractValidator<CreateExampleCommand>
+{
+    public CreateExampleValidator()
+    {
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .MaximumLength(100);
+    }
+}
+```
+
+The example illustrates the general FluentValidation pattern.
+
+Actual rules must be based on the requirements of the corresponding use case and Domain Model.
+
+A Command Validator must not assume that passing validation guarantees that the operation will succeed.
+
+The Handler and Domain Model must still enforce their respective responsibilities.
+
+## 6. Query Validation
+
+Queries represent read-only operations.
+
+Their Validators may verify input required to execute a read operation.
+
+Examples:
+
+- Identifiers are valid;
+- Pagination values are within supported limits;
+- Sorting parameters are supported;
+- Search parameters satisfy input constraints;
+- Required filter values are valid.
+
+Query validation must not modify application state.
+
+Do not introduce Validators for Queries that have no meaningful validation requirements.
+
+## 7. Validation Boundaries
+
+Validation is performed at different architectural boundaries.
+
+Each boundary protects a different responsibility.
+
+| Layer | Responsibility |
 |---|---|
-| Validates incoming Commands and Queries | Validates domain objects |
-| Implemented using FluentValidation | Implemented within Entities and Value Objects |
-| Executed through the Wolverine pipeline | Executed during object creation or state changes |
-| Throws `ValidationException` | Throws `DomainException` |
+| Endpoint | HTTP binding and transport-specific input handling |
+| FluentValidation | Command and Query input validation |
+| Handler | Application workflow and use-case conditions |
+| Domain Model | Business invariants and valid state transitions |
+| Persistence | Database constraints and persistence integrity |
 
-Application validation is responsible for the correctness of input data for a specific use case, while Domain validation ensures business invariants are maintained regardless of the data source.
+### 7.1. Endpoint Validation
 
-## 5. HTTP Error Handling
+Endpoints are responsible for HTTP-specific concerns.
 
-Application validation and Domain validation errors are handled through different paths at the HTTP level.
+They should rely on the established application validation pipeline rather than duplicating Command or Query validation logic.
 
-- `ValidationException`, thrown by FluentValidation, is handled by `ExceptionHandlingMiddleware` and converted into HTTP 400 Bad Request.
-- `DomainException` is also handled by `ExceptionHandlingMiddleware`, but the HTTP status code is determined by the corresponding Domain Error type.
+Do not manually invoke FluentValidation Validators inside Endpoints.
 
-For Application validation, the response includes error details, including the names of properties that failed validation.
+### 7.2. FluentValidation
 
-Detailed rules for HTTP error responses are described in `error-handling.md`.
+FluentValidation verifies that an incoming message satisfies its application-level input requirements.
+
+It is executed automatically through Wolverine.
+
+Validators should not duplicate complex Domain behavior.
+
+### 7.3. Handler Validation
+
+Handlers are responsible for conditions that depend on application state or the execution context.
+
+Examples:
+
+- The requested Entity exists;
+- The current user owns the requested resource;
+- The operation is available in the current application state;
+- A required related resource can be accessed.
+
+These checks generally require application abstractions such as repositories, queries, or security services.
+
+They must not be moved into FluentValidation merely because they are conditions that can cause an operation to fail.
+
+### 7.4. Domain Validation
+
+The Domain Model must enforce its own invariants.
+
+For example, an Account factory must reject an invalid nickname even if a FluentValidation Validator already checks that the incoming nickname is not empty.
+
+Domain validation must remain effective regardless of how the Domain operation is invoked.
+
+Do not rely exclusively on FluentValidation to protect Domain state.
+
+## 8. Avoiding Duplicate Validation
+
+Some validation conditions may appear in multiple layers.
+
+This is acceptable when each layer protects a different boundary.
+
+For example:
+
+- FluentValidation rejects an empty nickname before Handler execution.
+- `AccountEntity.Create()` rejects an empty nickname to protect the Domain invariant.
+
+These checks serve different purposes.
+
+However, avoid duplicating the same application-level validation logic across multiple Validators or Handlers without a reason.
+
+When a rule belongs to a Value Object or Entity, keep the authoritative rule in the Domain Model.
+
+When a rule belongs to a specific use case, keep it in the corresponding application layer.
+
+## 9. Validation Failure Handling
+
+Validators execute through the configured Wolverine validation pipeline.
+
+When validation fails, the corresponding Handler must not execute.
+
+Do not manually catch validation failures inside every Handler.
+
+Do not manually invoke Validators before dispatching a Command or Query.
+
+Validation failure handling must follow the existing Wolverine and HTTP exception-handling configuration.
+
+When modifying validation infrastructure, inspect the actual pipeline configuration and existing error-handling behavior before changing it.
+
+Do not introduce a separate validation response format for individual Features.
+
+Detailed application error handling is described in `docs/backend/error-handling.md`.
+
+## 10. Asynchronous Validation
+
+FluentValidation supports asynchronous validation rules.
+
+Use asynchronous rules only when validation genuinely requires asynchronous operations.
+
+For example, checking the existence of a value through an external dependency may require asynchronous execution.
+
+However, application-state checks should generally remain in the Handler when they represent use-case conditions rather than input validation.
+
+Do not use asynchronous Validators as a way to move entire application workflows out of Handlers.
+
+When using asynchronous validation, follow the existing Wolverine integration and ensure cancellation is propagated where supported.
+
+## 11. Validation Rules Summary
+
+The following rules are mandatory:
+
+1. Use FluentValidation for application-level Command and Query validation.
+2. Validators belong to their corresponding Features.
+3. Validators must validate their own Command or Query.
+4. Validators must not execute application workflows.
+5. Validators must not modify Domain Entities.
+6. Validators must not invoke other Handlers.
+7. Validators must not construct HTTP responses.
+8. Registered Validators execute automatically through the Wolverine pipeline.
+9. Handlers must not manually invoke registered Validators.
+10. Endpoints must not duplicate application validation logic.
+11. Application-state and resource-ownership checks belong in the appropriate application use case.
+12. Domain invariants must be enforced by the Domain Model.
+13. FluentValidation must not replace Domain invariant enforcement.
+14. Avoid unnecessary duplication of validation logic.
+15. Validation failures must follow the established pipeline and error-handling configuration.
+16. Asynchronous validation must be used only when genuinely required.
+
+## 12. Related Documentation
+
+| Document | Responsibility |
+|---|---|
+| `docs/architecture.md` | Overall Backend architecture and project boundaries |
+| `docs/backend/application-flow.md` | Endpoint, Wolverine, Handler, and application execution flow |
+| `docs/backend/domain-modeling.md` | Aggregate Roots, Entities, Value Objects, and Domain rules |
+| `docs/backend/persistence.md` | EF Core, repositories, queries, and persistence |
+| `docs/backend/error-handling.md` | Result abstractions, Domain Exceptions, and HTTP error mapping |
+| `docs/backend/testing.md` | Backend testing infrastructure and conventions |
+
+Related Skills:
+
+- `feature-implementation`;
+- `api-endpoint`;
+- `domain-modeling`;
+- `test-writing`.

@@ -1,15 +1,15 @@
 ---
 name: api-endpoint
-description: Implement or modify HTTP API endpoints in BoostHub using Minimal APIs, following IEndpoint conventions, route structure, Wolverine dispatching, authorization, request binding, response mapping, pagination, and OpenAPI metadata. Use when creating or changing HTTP endpoints and their API contracts.
+description: Implement or modify BoostHub HTTP API endpoints using ASP.NET Core Minimal APIs, IEndpoint conventions, Wolverine dispatching, authorization, request binding, response mapping, pagination, and OpenAPI metadata. Use when creating or changing HTTP endpoints and their API contracts.
 ---
 
-# API Endpoint Implementation
+# API Endpoint
 
 ## Purpose
 
 This Skill defines how to implement and modify HTTP API Endpoints in BoostHub.
 
-The objective is to expose application use cases through consistent, predictable HTTP contracts while keeping Endpoints thin and preserving the separation between HTTP handling and application logic.
+The objective is to expose application use cases through consistent HTTP contracts while keeping Endpoints thin and preserving separation between HTTP handling and application logic.
 
 Endpoints are responsible for HTTP concerns. They must not become containers for business logic, persistence operations, or application orchestration.
 
@@ -19,24 +19,28 @@ Follow existing API conventions rather than introducing alternative endpoint arc
 
 Before implementing an Endpoint:
 
-1. Read `AGENTS.md`, `README.md`, and `architecture.md` if they have not already been reviewed or may have changed.
-2. Read the relevant backend documentation:
+1. Read `AGENTS.md`.
+2. Read `README.md` and `docs/architecture.md` when relevant or when their contents may have changed.
+3. Read the relevant backend documentation:
    - `docs/backend/application-flow.md`
    - `docs/backend/validation.md`
    - `docs/backend/error-handling.md`
    - `docs/backend/persistence.md`
-3. Read this Skill and other directly relevant Skills.
-4. Inspect the existing Endpoint implementations in the affected Feature.
-5. Inspect neighboring Endpoints to understand route, metadata, authorization, and response conventions.
-6. Inspect the corresponding Command or Query and Handler.
-7. Inspect the relevant Request, Projection, Validator, and pagination contracts.
-8. Inspect the existing HTTP extensions and authorization infrastructure when needed.
+4. Read this Skill and other directly relevant Skills.
+5. Inspect existing Endpoint implementations in the affected Feature.
+6. Inspect neighboring Endpoints to understand route, metadata, authorization, and response conventions.
+7. Inspect the corresponding Command or Query and Handler.
+8. Inspect the relevant Request, Projection, Validator, and pagination contracts.
+9. Inspect existing HTTP extensions and authorization infrastructure when needed.
+10. Inspect relevant integration tests and their shared infrastructure.
 
 Reuse existing endpoint patterns.
 
 Do not introduce a new HTTP abstraction or response convention without a concrete reason and user approval.
 
-If the requested API behavior is ambiguous, ask for clarification before choosing a contract.
+If the requested API behavior is ambiguous, ask the user before choosing a contract.
+
+Avoid unnecessary inspection. Reuse already inspected files and established patterns.
 
 ## 2. HTTP Architecture
 
@@ -70,8 +74,9 @@ Do not implement:
 - Transaction management.
 - Complex application orchestration.
 - Manual FluentValidation execution.
+- Resource ownership checks that belong to application logic.
 
-These responsibilities belong to the appropriate application or persistence components.
+These responsibilities belong to the appropriate application, Domain, or persistence components.
 
 ### 2.2. HTTP Adapter Dependency Boundary
 
@@ -88,7 +93,7 @@ Rules:
 - Projections and Services must not depend on HTTP adapter types.
 - Other Feature components must remain independent of HTTP-specific implementations.
 
-Application-level abstractions such as `IUserContext` may be used by Handlers through their owning Application contracts.
+Application abstractions such as `IUserContext` may be used by Handlers through their owning Application contracts.
 
 Do not spread HTTP dependencies throughout the Feature to simplify implementation.
 
@@ -106,7 +111,7 @@ An Endpoint should define its route and HTTP behavior in a clear, consistent way
 
 Place the Endpoint inside the Feature that owns the corresponding use case.
 
-Follow the existing naming conventions.
+Follow existing naming conventions.
 
 Do not create a centralized project-wide folder containing unrelated Feature Endpoints.
 
@@ -139,7 +144,7 @@ This is a route segment convention, not a separate API versioning framework.
 Rules:
 
 - Include the `/api/v1/` prefix.
-- Use the existing resource naming conventions.
+- Use existing resource naming conventions.
 - Keep route structures predictable.
 - Use route parameters for resource identifiers where appropriate.
 - Avoid unnecessary route nesting.
@@ -149,11 +154,13 @@ Before creating a new route, inspect existing routes in the same Feature and rel
 
 Do not introduce a second versioning mechanism or a different route prefix without approval.
 
+Do not silently rename existing routes.
+
 ## 5. Request Binding and Contracts
 
 Endpoints bind HTTP input into the corresponding application Command or Query.
 
-Use the existing binding conventions and ASP.NET Core Minimal API capabilities.
+Use existing binding conventions and ASP.NET Core Minimal API capabilities.
 
 ### 5.1. Request Types
 
@@ -165,7 +172,9 @@ HTTP-specific request models must remain at the HTTP boundary.
 
 Do not introduce `HttpContext`, `HttpRequest`, `IFormFile`, or other HTTP-specific types into application Commands or Queries unless the existing architecture explicitly supports that use case.
 
-When an HTTP-specific input must be translated into an application contract, perform that translation in the Endpoint.
+When HTTP-specific input must be translated into an application contract, perform that translation in the Endpoint.
+
+Do not introduce duplicate request models solely to rename properties without a meaningful boundary or contract requirement.
 
 ### 5.2. Command and Query Dispatch
 
@@ -194,11 +203,11 @@ FluentValidation automatically validates registered Commands and Queries through
 
 Domain invariants remain the responsibility of Domain Entities and Value Objects.
 
-See `validation.md` for detailed validation rules.
+See `docs/backend/validation.md` for detailed validation rules.
 
 ## 6. Response Contracts
 
-Endpoints must return the established HTTP response contracts.
+Endpoints must return established HTTP response contracts.
 
 ### 6.1. Successful Responses
 
@@ -214,6 +223,8 @@ Do not introduce new success status code conventions without an explicit require
 
 Do not expose Domain Entities directly as HTTP responses.
 
+When a new resource-creation contract requires a different status code, explain the deviation and follow the explicitly approved API contract.
+
 ### 6.2. Projection and Response Mapping
 
 A Feature Projection serves as both the read model and response model.
@@ -228,23 +239,27 @@ Rules:
 
 For paginated operations, the application returns `PagedResult<T>` and the Endpoint maps it to the HTTP `PagedResponse<T>` contract through the established mechanism.
 
+Do not move database projection construction into the Endpoint.
+
+Do not map a Domain Entity into an HTTP response manually when an existing Feature Projection or established response contract should be used.
+
 ### 6.3. Empty Responses
 
-When an operation does not require a response body, follow the existing endpoint convention.
+When an operation does not require a response body, follow the existing Endpoint convention.
 
 Do not invent a response object containing arbitrary success messages merely to provide a body.
 
-Keep the documented response behavior consistent with the actual implementation.
+Keep documented response behavior consistent with the actual implementation.
 
 ## 7. Result and Error Mapping
 
-Use the existing `ResultExtensions` to convert Application Results into HTTP responses.
+Use existing `ResultExtensions` to convert Application Results into HTTP responses.
 
 Do not manually duplicate Result-to-HTTP mapping inside individual Endpoints.
 
 ### 7.1. Application Results
 
-Handlers return the established `ResultBase` or `ResultBase<T>` abstractions for Application-level failures.
+Handlers return established `ResultBase` or `ResultBase<T>` abstractions for Application-level failures.
 
 The Endpoint must:
 
@@ -284,11 +299,11 @@ The current responses include:
 
 Do not duplicate these responses inside individual Endpoints.
 
-See `error-handling.md` for the complete error handling behavior.
+See `docs/backend/error-handling.md` for complete error handling behavior.
 
 ## 8. Authentication and Authorization
 
-Apply authentication and authorization at the Endpoint level using the established mechanisms.
+Apply authentication and authorization at the Endpoint level using established mechanisms.
 
 ### 8.1. Authentication
 
@@ -297,6 +312,8 @@ Use `RequireAuthorization` when an Endpoint requires an authenticated user.
 Do not manually validate JWT tokens inside Endpoints.
 
 JWT validation is handled by the configured authentication infrastructure.
+
+Do not add authentication requirements to public Endpoints unless the business requirement demands it.
 
 ### 8.2. Role-Based Authorization
 
@@ -329,15 +346,17 @@ Examples include:
 
 Do not rely only on the fact that the user is authenticated.
 
+Do not place resource ownership checks in the Endpoint merely because the required route parameter is available there.
+
 ### 8.4. Public Endpoints
 
-Do not add authentication requirements to public Endpoints unless the business requirement demands it.
+Public Endpoints must not require authentication unless the business requirement demands it.
 
 Do not remove existing authorization requirements merely to make an Endpoint easier to test or consume.
 
 ## 9. Pagination, Filtering, and Sorting
 
-Follow the existing HTTP pagination and query conventions.
+Follow existing HTTP pagination and query conventions.
 
 ### 9.1. Pagination Parameters
 
@@ -390,11 +409,13 @@ Do not:
 
 Only expose filters and sort options that belong to the actual use case.
 
+Do not add arbitrary filter or sort parameters without a concrete use case requirement.
+
 ## 10. OpenAPI Metadata
 
 Every HTTP Endpoint must provide accurate OpenAPI metadata.
 
-Use the existing Minimal API metadata conventions.
+Use existing Minimal API metadata conventions.
 
 Include relevant:
 
@@ -419,7 +440,7 @@ Avoid:
 
 ### 10.2. Response Metadata
 
-Document the actual success and failure responses.
+Document actual success and failure responses.
 
 Ensure response metadata matches:
 
@@ -430,17 +451,42 @@ Ensure response metadata matches:
 
 Do not document hypothetical status codes or response models.
 
-### 10.3. Swagger
+### 10.3. Swagger and OpenAPI
 
-Swagger UI is generated from the existing Minimal API OpenAPI metadata.
+Swagger UI is generated from existing Minimal API OpenAPI metadata.
 
 Do not introduce a separate manually maintained Swagger contract for individual Endpoints.
 
-A separate OpenAPI JSON contract for frontend consumption is planned but is not currently implemented.
+A separate OpenAPI JSON contract for frontend consumption is not part of this Skill's assumed current workflow.
 
-Do not claim that an automatically generated frontend contract or export workflow already exists.
+Do not claim that an automatically generated frontend contract or export workflow exists unless it has been implemented.
 
-## 11. Endpoint Completeness Review
+## 11. Endpoint Integration Tests
+
+Endpoint changes must be covered by Feature Integration Tests when they affect observable HTTP behavior.
+
+Use the `test-writing` Skill for test structure, naming, authentication, database lifecycle, assertions, and execution procedures.
+
+Project:
+
+`Features.IntegrationTests`
+
+Rules:
+
+- Keep integration test structure aligned with the corresponding Feature and use case.
+- Exercise HTTP Endpoints through the actual application pipeline.
+- Use the established `IntegrationTestBase` and `BoostHubApiFactory`.
+- Use actual JWT authentication when authentication is part of the scenario.
+- Verify HTTP status and response body where relevant.
+- Verify database state when the use case changes persistent data.
+- Cover relevant authorization and resource ownership scenarios.
+- Do not mock Endpoint dispatching or replace the actual application pipeline for ordinary HTTP integration tests.
+
+Do not duplicate the detailed test infrastructure rules defined in `test-writing`.
+
+If an Endpoint change does not alter observable behavior, do not add redundant tests merely to increase test count.
+
+## 12. Endpoint Completeness Review
 
 Before considering an Endpoint complete, review the applicable items:
 
@@ -462,12 +508,13 @@ Before considering an Endpoint complete, review the applicable items:
 - [ ] Response contracts follow established conventions.
 - [ ] Pagination, filtering, and sorting are forwarded correctly.
 - [ ] OpenAPI metadata accurately describes the operation.
-- [ ] No HTTP adapter dependencies leaked into other Feature components.
+- [ ] HTTP adapter dependencies remain restricted to Endpoint classes.
+- [ ] Relevant integration tests are added or updated.
 - [ ] No new response or authorization abstractions were introduced unnecessarily.
 
 Apply only the items relevant to the Endpoint.
 
-## 12. Scope Control
+## 13. Scope Control
 
 HTTP API changes can affect frontend integrations and existing clients.
 
@@ -486,7 +533,29 @@ Rules:
 
 If a change breaks an existing API contract, explain the compatibility impact before proceeding.
 
-## 13. Verification
+If the requested behavior requires an architectural change, explain the options and obtain approval before implementing it.
+
+## 14. Documentation
+
+When an Endpoint change affects documented API behavior, identify and update the relevant documentation according to `AGENTS.md`.
+
+Examples include:
+
+- Route changes.
+- Request or response contract changes.
+- Authentication or authorization changes.
+- Pagination behavior changes.
+- Error response changes.
+
+Do not create duplicate documentation for behavior already described accurately elsewhere.
+
+Do not describe planned functionality as implemented.
+
+OpenAPI metadata must always reflect actual implementation behavior.
+
+If documentation changes are outside the approved task scope, report the required updates instead of silently expanding the task.
+
+## 15. Verification
 
 After implementing Endpoint changes:
 
@@ -498,30 +567,19 @@ After implementing Endpoint changes:
 6. Verify pagination and request binding where applicable.
 7. Review OpenAPI metadata.
 8. Verify that HTTP dependencies remain restricted to Endpoint classes.
-9. Run `dotnet build`.
-10. Resolve build errors before considering the task complete.
-11. Review compiler warnings introduced by the changes.
+9. Add or update relevant Feature Integration Tests.
+10. Run relevant integration tests when permitted.
+11. Run `dotnet build`.
+12. Resolve build errors before considering the task complete.
+13. Review compiler warnings introduced by the changes.
 
 Do not run Docker, Docker Compose, database migrations, or external infrastructure operations without explicit user approval.
 
-Tests are currently absent from the project. Do not introduce testing infrastructure or tests unless explicitly requested or approved.
+Do not claim tests passed if they were not executed successfully.
 
-## 14. Documentation
+If verification is blocked by an environmental issue, report the exact limitation.
 
-Do not silently modify API documentation or project documentation as part of Endpoint implementation.
-
-If an Endpoint change affects documented API behavior:
-
-1. Identify the affected documentation.
-2. Explain what is outdated.
-3. Report the required changes.
-4. Wait for appropriate user approval before modifying documentation.
-
-OpenAPI metadata must always reflect actual implementation behavior.
-
-Do not describe planned functionality as implemented.
-
-## 15. Completion Report
+## 16. Completion Report
 
 After implementation, provide a concise report containing:
 
@@ -532,46 +590,9 @@ After implementation, provide a concise report containing:
 5. Authentication and authorization behavior.
 6. Validation and error handling behavior.
 7. OpenAPI metadata added or updated.
-8. Build result.
-9. Breaking changes or remaining decisions.
-10. Documentation updates required, if any.
+8. Integration tests added or modified.
+9. Build and test results.
+10. Breaking changes or remaining decisions.
+11. Documentation updates made or still required.
 
 Do not claim that an Endpoint was tested or verified if it was not.
-
-# BoostHub
-
-BoostHub is a game boosting marketplace that connects customers looking for boosting services with boosters who provide them.
-
-Customers can create boosting requests, receive offers from boosters, select a suitable offer, and track order progress. The platform is designed to support order management and secure payment handling throughout the service lifecycle.
-
-## Tech Stack
-
-- **Backend:** C#, .NET 10, ASP.NET Core Minimal APIs
-- **Frontend:** Not yet defined
-- **Database:** PostgreSQL
-- **ORM:** Entity Framework Core
-- **Authentication:** JWT-based authentication with password hashing (current implementation)
-- **Handler Dispatching:** Wolverine
-- **Validation:** FluentValidation
-- **Mapping:** Mapster
-- **Infrastructure:** Docker, Docker Compose
-- **Identity Provider:** Keycloak (planned)
-- **Reverse Proxy:** Nginx (planned)
-
-## Architecture
-
-The backend is implemented as a monolith using a hybrid architecture influenced by Clean Architecture, Onion Architecture, Hexagonal Architecture, and feature-oriented design.
-
-The application follows Domain-Driven Design (DDD) principles and uses lightweight Command Query Responsibility Segregation (CQRS). Write operations use a rich domain model, while read operations use dedicated projections optimized for individual queries.
-
-The solution separates domain logic, application abstractions, feature implementation, inbound HTTP infrastructure, outbound infrastructure, and application composition.
-
-For more details, see [Architecture Documentation](architecture.md).
-
-## Project Status
-
-The backend is under active development. Its architectural foundation, authentication flow, persistence infrastructure, and core application components are being implemented incrementally.
-
-The MVP is being developed as a monolith. Additional infrastructure and integrations, including Keycloak, Nginx, and broker-based messaging, are planned for later stages.
-
-The frontend technology stack and architecture have not yet been defined.

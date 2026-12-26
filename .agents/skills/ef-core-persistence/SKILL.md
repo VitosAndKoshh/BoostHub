@@ -1,6 +1,6 @@
 ---
 name: ef-core-persistence
-description: Implement and modify BoostHub persistence using EF Core and PostgreSQL, following the established Repository and Feature-owned Query abstractions, entity configurations, LINQ Query Syntax, Unit of Work, transaction handling, and migration conventions. Use when changing database access, persistence mappings, repositories, queries, or database schema.
+description: Implement and modify BoostHub persistence using EF Core and PostgreSQL, following Aggregate Root repositories, Feature-owned Query contracts and Projections, entity configurations, Wolverine persistence integration, and migration conventions. Use when changing database access, persistence mappings, repositories, queries, or database schema.
 ---
 
 # EF Core Persistence
@@ -9,14 +9,15 @@ description: Implement and modify BoostHub persistence using EF Core and Postgre
 
 This Skill defines how to implement and modify persistence-related functionality in BoostHub.
 
-The objective is to keep database access consistent with the established architecture while preserving Domain integrity, correct transaction behavior, and predictable database operations.
+The objective is to keep database access consistent with the established architecture while preserving Domain integrity, Aggregate boundaries, and predictable database operations.
 
 Persistence code must follow the existing separation between:
 
-- Domain Entities and Value Objects.
+- Domain Aggregates, Entities, and Value Objects.
 - Application persistence abstractions.
 - Feature-owned Query contracts and Projections.
 - PostgreSQL and EF Core implementations.
+- Wolverine persistence integration.
 
 Do not introduce alternative persistence patterns or abstractions without an explicit architectural reason and user approval.
 
@@ -24,19 +25,20 @@ Do not introduce alternative persistence patterns or abstractions without an exp
 
 Before implementing persistence changes:
 
-1. Read `AGENTS.md`, `README.md`, and `architecture.md` if they have not already been reviewed or may have changed.
-2. Read the relevant backend documentation:
+1. Read `AGENTS.md`.
+2. Read `README.md` and `docs/architecture.md` when relevant or when their contents may have changed.
+3. Read the relevant backend documentation:
    - `docs/backend/persistence.md`
    - `docs/backend/domain-modeling.md`
    - `docs/backend/application-flow.md`
    - `docs/backend/error-handling.md`
-3. Read this Skill and other directly relevant Skills.
-4. Inspect `AppDbContext` and the relevant EF Core configurations.
-5. Inspect the corresponding Domain Entity and Value Object definitions.
-6. Inspect existing Repository contracts and implementations.
-7. Inspect the relevant Feature Query contracts and Projections.
-8. Inspect the Unit of Work implementation and dependency injection registration when transaction behavior is involved.
-9. Inspect existing migrations when modifying the database schema.
+4. Read this Skill and other directly relevant Skills.
+5. Inspect `AppDbContext` and the relevant EF Core configurations.
+6. Inspect the corresponding Domain Aggregate and Entity definitions.
+7. Inspect existing Repository contracts and implementations.
+8. Inspect the relevant Feature Query contracts and Projections.
+9. Inspect Wolverine's persistence configuration when saving or transaction behavior is involved.
+10. Inspect existing migrations when modifying the database schema.
 
 Reuse existing implementations and conventions wherever possible.
 
@@ -51,9 +53,9 @@ The current persistence implementation uses:
 - PostgreSQL as the relational database.
 - EF Core for ORM and database access.
 - Domain Entities directly as persisted entities.
-- Repository abstractions for Entity access and modifications.
+- Repository abstractions for Aggregate Root access and modifications.
 - Feature-owned Query contracts for read operations.
-- `IUnitOfWork` for saving changes and managing transactions.
+- Wolverine's configured persistence and `SaveChangesPolicy`.
 
 There are no separate persistence Entity models.
 
@@ -94,52 +96,84 @@ Rules:
 - Features must use Repository and Query abstractions rather than database implementations.
 - HTTP Endpoints must not execute database operations directly.
 - Persistence-specific types must not leak into Application contracts unnecessarily.
-
-Do not introduce circular dependencies or additional project references to bypass these boundaries.
+- Do not introduce circular dependencies or additional project references to bypass these boundaries.
 
 ## 3. Repository Pattern
 
-Repositories are responsible for accessing and modifying Domain Entities.
+Repositories provide access to Domain Aggregates.
 
-Repository contracts belong to `Core.Application/Ports/Persistence/Repositories`.
+Repository contracts belong to:
 
-Their implementations belong to `Adapters.Outbound.Postgres`.
+`Core.Application/Ports/Persistence/Repositories`
 
-### 3.1. Repository Conventions
+Their implementations belong to:
 
-Each Entity has its own Repository contract and implementation.
+`Adapters.Outbound.Postgres`
+
+### 3.1. Aggregate Root Ownership
+
+Repositories manage Aggregate Roots.
 
 Rules:
 
-- Follow the existing naming and method conventions.
+- A Repository provides access to its corresponding Aggregate Root.
+- Dependent Entities are accessed through their owning Aggregate Root.
+- Do not create independent Repository contracts for dependent Entities.
+- Do not expose dependent Entity persistence operations directly to Feature Handlers.
+- Do not bypass Aggregate Root behavior when modifying dependent Entities.
+- Do not introduce a Repository for every Entity automatically.
+
+When an application operation modifies a dependent Entity, the Handler must retrieve the owning Aggregate Root and invoke its corresponding behavior method.
+
+The Repository is responsible for loading the Aggregate Root in a way that allows the required operation to be performed.
+
+### 3.2. Repository Conventions
+
+Follow the existing naming and method conventions.
+
+Rules:
+
 - Keep Repository interfaces focused on the operations required by the application.
-- Use Domain Entities as the primary persistence models.
-- Return the appropriate Entity or collection type.
+- Use Domain Aggregate Roots as the primary persistence models.
+- Return the appropriate Aggregate Root or collection type.
 - Accept cancellation tokens for asynchronous database operations.
 - Keep database implementation details inside the adapter.
+- Do not expose `IQueryable` from Repository contracts.
+- Do not return EF Core-specific types through Application abstractions.
 
 Do not introduce generic CRUD repositories.
 
-Do not create a universal repository with methods such as `GetAll`, `Find`, `Update`, and `Delete` merely to reduce the number of interfaces.
+Do not create a universal Repository with methods such as `GetAll`, `Find`, `Update`, and `Delete` merely to reduce the number of interfaces.
 
-Do not expose `IQueryable` from Repository contracts.
+### 3.3. Repository Responsibilities
 
-Do not return EF Core-specific types through Application abstractions.
-
-### 3.2. Repository Responsibilities
-
-Repositories are used for Domain Entity access and modifications.
+Repositories are used for Aggregate Root access and persistence operations.
 
 Use them when the application needs to:
 
-- Retrieve an Entity for a state-changing operation.
-- Add a new Entity.
-- Remove an Entity.
-- Perform other established Entity persistence operations.
+- Retrieve an Aggregate Root for a state-changing operation.
+- Add a new Aggregate Root.
+- Remove an Aggregate Root when the business operation allows it.
+- Perform other established Aggregate persistence operations.
 
 Do not use Repositories as a replacement for Feature Queries.
 
 Do not place complex read projections or endpoint-specific data retrieval inside Repository implementations when the operation belongs to a Feature Query.
+
+### 3.4. Aggregate Loading
+
+Load the Aggregate Root with the dependent Entities required by the operation.
+
+Rules:
+
+- Inspect the existing Aggregate structure and EF Core mapping.
+- Load only the required Aggregate data.
+- Avoid loading unrelated Aggregates.
+- Do not introduce Domain navigation properties to simplify loading.
+- Use explicit EF Core loading or projection techniques inside the persistence adapter when necessary.
+- Ensure the loaded Aggregate can enforce its invariants during the requested operation.
+
+Do not return a dependent Entity independently merely because EF Core can query it directly.
 
 ## 4. Feature-Owned Queries
 
@@ -172,10 +206,7 @@ Do not move a Feature Query contract into the PostgreSQL adapter.
 
 Each Feature owns its own Projection.
 
-A Projection is both:
-
-- The read model returned by the persistence query.
-- The response model used by the application and HTTP Endpoint.
+A Projection represents the read model returned by the persistence query and used by the application and HTTP Endpoint.
 
 Rules:
 
@@ -450,78 +481,84 @@ Consider whether deleting the principal should:
 
 Do not change existing delete behavior without understanding its impact on existing data.
 
-## 7. Unit of Work
+## 7. Unit of Work and Wolverine Persistence
 
-The application uses `IUnitOfWork` to control persistence saving and transaction execution.
+The application uses `IUnitOfWork` as an Application abstraction for explicit persistence saving.
 
-The abstraction belongs to `Core.Application`.
+Its contract belongs to `Core.Application`.
 
 Its implementation belongs to `Adapters.Outbound.Postgres`.
 
-The Unit of Work uses the scoped `AppDbContext` instance shared with the Repository implementations.
+The Unit of Work uses the scoped `AppDbContext` instance shared with Repository implementations.
 
-### 7.1. Saving Changes
+However, ordinary Command persistence is coordinated by Wolverine's configured `SaveChangesPolicy`.
 
-For a single database save operation, the Handler uses:
+### 7.1. Automatic Saving
 
-```csharp
-await unitOfWork.SaveChangesAsync(cancellationToken);
-```
+The current Wolverine configuration adds a `SaveChangesAction` to successful Command processing.
 
-Do not call `SaveChangesAsync` directly on `AppDbContext` from a Handler.
-
-Do not add redundant save operations when the Unit of Work already handles persistence.
-
-### 7.2. Transactions
-
-For multiple database operations that must be atomic, the Handler uses:
-
-```csharp
-await unitOfWork.ExecuteInTransactionAsync(
-    async ct =>
-    {
-        // Database operations
-    },
-    cancellationToken);
-```
-
-The transaction delegate:
-
-- Executes the required database operations.
-- Uses the same scoped `AppDbContext`.
-- Does not call `SaveChangesAsync` explicitly.
-- Completes before the Unit of Work performs its automatic save and commit.
-
-`ExecuteInTransactionAsync` automatically saves changes after successful execution.
-
-On exceptions, the transaction is rolled back.
-
-The implementation may use an EF Core execution strategy to retry transient failures.
-
-### 7.3. Transaction Ownership
-
-The Handler owns transaction orchestration.
-
-Rules:
-
-- Do not move transaction ownership into Repositories.
-- Do not start transactions independently inside individual Repository methods.
-- Do not invoke another Handler to perform part of a transaction.
-- Coordinate all operations belonging to the use case inside the owning Handler.
-- Do not introduce nested transaction abstractions.
-
-### 7.4. Retry Safety
-
-The transaction delegate may execute more than once because of execution strategy retries.
+This action persists changes made through the shared scoped persistence context.
 
 Therefore:
 
-- Do not perform non-idempotent external operations inside the delegate.
-- Do not send emails or external messages from the transaction callback.
-- Do not perform irreversible external side effects inside retryable database operations.
-- Ensure repeated execution does not create unintended duplicate effects.
+- Do not inject `IUnitOfWork` into an ordinary Command Handler merely to save changes.
+- Do not call `IUnitOfWork.SaveChangesAsync()` manually for ordinary successful Command processing.
+- Do not call `AppDbContext.SaveChangesAsync()` from a Handler.
+- Do not add redundant persistence operations that conflict with the configured Wolverine pipeline.
 
-Do not assume Domain Event dispatch or Outbox processing is active. These capabilities are not currently implemented as part of the persistence flow.
+The Handler should perform the required Domain and Repository operations and return the appropriate result.
+
+Wolverine's configured persistence pipeline handles the save for successful Command processing.
+
+### 7.2. Failed Commands
+
+Do not assume that a failed Command result is persisted in the same way as a successful Command.
+
+The configured saving behavior applies to successful Command processing.
+
+When working with failures, inspect the actual Wolverine configuration and execution flow.
+
+Do not introduce manual saving merely to force persistence of a failed Command result.
+
+### 7.3. IUnitOfWork
+
+The current `IUnitOfWork` exposes:
+
+```csharp
+Task<int> SaveChangesAsync(
+    CancellationToken cancellationToken = default);
+```
+
+Use this abstraction only when an explicit save operation is genuinely required by the existing architecture.
+
+Do not assume that it exposes transaction orchestration methods.
+
+In particular, `ExecuteInTransactionAsync` is not part of the current `IUnitOfWork` contract.
+
+Do not invent or reference methods that do not exist in the actual implementation.
+
+### 7.4. Transaction Behavior
+
+Do not introduce manual transaction orchestration without inspecting the current persistence and Wolverine configuration.
+
+When a use case requires atomic operations:
+
+1. Inspect the current transaction configuration.
+2. Determine whether the existing application pipeline already provides the required transaction boundary.
+3. Identify whether the requested operation can be implemented using existing infrastructure.
+4. Explain any missing capability or required architectural change.
+5. Obtain user approval before introducing a new transaction abstraction or changing transaction infrastructure.
+
+Rules:
+
+- Do not move transaction ownership into Repository methods.
+- Do not invent transaction APIs.
+- Do not assume that multiple independent operations are automatically atomic.
+- Do not introduce nested transaction abstractions.
+- Do not invoke another Handler to perform part of a transaction.
+- Do not introduce external side effects into a database transaction without considering consistency and retry behavior.
+
+If the existing infrastructure cannot satisfy the required atomicity, report the limitation instead of silently implementing a weaker guarantee.
 
 ## 8. Dependency Injection
 
@@ -645,6 +682,7 @@ Consider:
 - Avoiding accidental N+1 query behavior.
 - Preserving deterministic pagination.
 - Using database constraints to protect critical uniqueness and relationship rules.
+- Loading the required Aggregate data without unnecessarily loading unrelated data.
 
 Do not introduce speculative performance abstractions.
 
@@ -658,6 +696,8 @@ Before considering persistence changes complete, review the applicable items:
 
 - [ ] Repository contracts are owned by `Core.Application`.
 - [ ] Repository implementations are located in the PostgreSQL adapter.
+- [ ] Repositories manage Aggregate Roots, not independent dependent Entities.
+- [ ] Dependent Entity modifications go through their owning Aggregate Root.
 - [ ] Feature Query contracts remain inside their Features.
 - [ ] Query implementations are located in the PostgreSQL adapter.
 - [ ] Projections remain owned by their Features.
@@ -671,8 +711,10 @@ Before considering persistence changes complete, review the applicable items:
 - [ ] Relationships and delete behavior are configured explicitly.
 - [ ] Value Objects use the established `OwnsOne` mapping.
 - [ ] Enum properties use string storage.
-- [ ] Unit of Work owns saving and transaction execution.
-- [ ] Transaction delegates do not contain unsafe external side effects.
+- [ ] Ordinary successful Command persistence uses Wolverine's configured `SaveChangesPolicy`.
+- [ ] No redundant manual `SaveChangesAsync` call was added to an ordinary Handler.
+- [ ] No nonexistent transaction API was assumed.
+- [ ] Transaction behavior was verified against the actual configuration.
 - [ ] New persistence dependencies are discovered by existing DI registration.
 - [ ] Migrations are created only when schema changes require them.
 - [ ] No migration was applied without approval.
@@ -694,6 +736,7 @@ Rules:
 - Do not change migration history without approval.
 - Do not apply migrations or modify external databases without approval.
 - Do not introduce database-side behavior that conflicts with Domain invariants.
+- Do not bypass Aggregate Root boundaries for persistence convenience.
 
 A future migration from EF Core to Dapper has been considered, but it is not part of the current implementation.
 
@@ -701,7 +744,24 @@ Do not implement or prepare that migration unless explicitly requested.
 
 If a requested change requires an architectural decision, explain the alternatives and wait for approval.
 
-## 14. Verification
+## 14. Testing
+
+Persistence changes must be verified through the appropriate tests.
+
+Use:
+
+- `Domain.UnitTests` for Domain behavior and Aggregate invariants.
+- `Features.IntegrationTests` for application use cases, Repository behavior, Query implementations, and persistence interactions.
+
+When changing Repository or Query behavior, verify relevant observable behavior through integration tests.
+
+When changing schema mappings, verify the affected persistence behavior and migration compatibility.
+
+Use the `test-writing` Skill for test structure, naming, assertions, test data, database lifecycle, and execution procedures.
+
+Do not introduce another testing framework or persistence testing infrastructure without approval.
+
+## 15. Verification
 
 After implementing persistence changes:
 
@@ -709,28 +769,31 @@ After implementing persistence changes:
 2. Verify project dependency boundaries.
 3. Verify Repository and Query registration.
 4. Review affected Entity configurations.
-5. Verify query composition and pagination behavior.
-6. Review transaction ownership and retry safety.
-7. Verify that schema changes have corresponding migrations when required.
-8. Run `dotnet build`.
-9. Resolve build errors before considering the task complete.
-10. Review compiler warnings introduced by the changes.
+5. Verify Aggregate Root loading and modification behavior.
+6. Verify query composition and pagination behavior.
+7. Review transaction ownership and persistence saving behavior.
+8. Verify that schema changes have corresponding migrations when required.
+9. Run relevant Domain Unit Tests when Domain behavior is affected.
+10. Run relevant Feature Integration Tests when persistence or application behavior is affected.
+11. Run `dotnet build`.
+12. Resolve build errors and relevant test failures before considering the task complete.
 
 Do not run Docker, Docker Compose, database migrations, or external database operations without explicit user approval.
 
-Tests are currently absent from the project. Do not introduce testing infrastructure or tests unless explicitly requested or approved.
-
-## 15. Completion Report
+## 16. Completion Report
 
 After implementation, provide a concise report containing:
 
 1. Persistence functionality created or modified.
 2. Repository and Query contracts affected.
 3. Entity configurations changed.
-4. Query behavior, including filtering, sorting, and pagination where applicable.
-5. Transaction and Unit of Work behavior.
-6. Migration requirements and status.
-7. Build result.
-8. Remaining risks or decisions requiring user input.
+4. Aggregate Root loading and modification behavior.
+5. Query behavior, including filtering, sorting, and pagination where applicable.
+6. Wolverine persistence behavior.
+7. Transaction behavior, if applicable.
+8. Migration requirements and status.
+9. Tests added or modified.
+10. Build and test results.
+11. Remaining risks or decisions requiring user input.
 
 Do not claim that a migration was applied or a database was updated if it was not.

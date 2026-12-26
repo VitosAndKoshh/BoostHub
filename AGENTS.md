@@ -10,22 +10,25 @@ These rules apply to the entire repository unless a more specific instruction ex
 
 Before starting a task, the agent must inspect the relevant project structure, existing implementation, and applicable documentation or Skills.
 
-The current `dev` branch is the single source of truth for the project's implementation and architecture.
+The current `dev` branch is the source of truth for the project's current implementation.
+
+The approved architecture and development conventions are defined by this document and the applicable project documentation.
 
 The `main` branch represents the stable product release and must not be treated as the source of truth for ongoing development.
 
 ## 2. General Development Rules
 
-### 2.1. Follow the Existing Architecture
+### 2.1. Follow the Approved Architecture
 
 - Follow the architecture described in `docs/architecture.md`.
-- Follow the conventions and implementation patterns already used in the project.
-- Prefer consistency with the existing code over introducing alternative approaches.
+- Follow the conventions and implementation patterns defined in the applicable documentation and Skills.
+- Inspect the existing implementation before applying architectural rules.
+- Prefer consistency with the approved architecture and established project conventions over introducing alternative approaches.
 - Do not introduce new architectural patterns, abstractions, or dependencies without approval.
 - Do not duplicate existing functionality if an appropriate implementation already exists.
 - Do not make changes unrelated to the current task.
 
-If the requested implementation conflicts with the current architecture, inform the user and explain the conflict before proceeding.
+If the requested implementation conflicts with an approved architectural rule, inform the user and explain the conflict before proceeding.
 
 ### 2.2. Task Scope
 
@@ -45,15 +48,32 @@ Adding, removing, or updating NuGet packages always requires explicit user appro
 
 The agent must not independently change package versions or introduce new dependencies.
 
-### 2.4. Existing Implementation Takes Priority Over Assumptions
+### 2.4. Current Implementation vs. Approved Architecture
 
-Documentation and Skills describe the established architecture and implementation conventions.
+The current implementation and approved architecture serve different purposes and must not be treated as interchangeable sources of truth.
 
-Before applying a rule, inspect the relevant implementation to ensure that the rule is applicable to the current task.
+**Current implementation defines the existing system behavior.**
 
-Do not assume that an undocumented feature, abstraction, integration, or infrastructure component exists.
+- Inspect the actual code before describing or modifying existing functionality.
+- Do not assume that an undocumented feature, abstraction, integration, or infrastructure component exists.
+- Do not describe planned functionality as already implemented.
+- When modifying existing functionality, account for its actual dependencies, behavior, and limitations.
 
-If the implementation and documentation disagree, report the discrepancy and follow the current implementation unless the user explicitly requests an architectural change.
+**Approved architecture and documentation define the intended project conventions.**
+
+- Follow the architectural rules and conventions explicitly established in this document and applicable documentation.
+- Do not treat an existing implementation as an architectural standard merely because it is already present in the codebase.
+- Existing code may contain temporary solutions, legacy implementations, incomplete refactoring, or deviations from approved rules.
+
+**When the implementation violates an approved architectural rule:**
+
+- Identify the discrepancy.
+- Explain which implementation and architectural rule disagree.
+- Do not silently adopt the existing violation as the correct convention.
+- Do not perform unrelated refactoring to resolve the discrepancy.
+- If the discrepancy directly affects the requested task, explain the implications and ask for a decision when necessary.
+
+The agent must distinguish between describing how the system currently works and deciding how new or modified code should be implemented.
 
 ## 3. Project Structure Rules
 
@@ -249,7 +269,7 @@ Report verification results accurately.
 
 ## 7. Documentation Rules
 
-Documentation must reflect the actual implementation.
+Documentation must accurately distinguish between current implementation and approved architectural conventions.
 
 The agent must not silently modify documentation or create new documentation files as part of a regular development task.
 
@@ -263,12 +283,14 @@ Documentation updates must be handled as a separate, approved task.
 
 When working on documentation:
 
-- Inspect the current implementation before writing or changing architectural descriptions.
-- Use the current `dev` implementation as the source of truth.
-- Do not describe planned functionality as implemented.
+- Inspect the current implementation before writing or changing descriptions of existing functionality.
+- Use the current `dev` implementation as the source of truth when documenting current behavior.
+- Use approved architecture and conventions when documenting intended project rules.
+- Clearly distinguish implemented functionality from planned functionality.
 - Do not introduce architectural decisions that have not been approved.
 - Avoid duplicating rules that already have an authoritative source.
 - Prefer references to the authoritative document or Skill over copying its contents.
+- If existing implementation violates an approved convention, document the discrepancy instead of presenting the violation as the intended architecture.
 
 The detailed architecture and responsibilities of documentation files are defined in the corresponding documentation.
 
@@ -310,6 +332,8 @@ The available modes are:
 The user explicitly selects the mode for a task.
 
 The agent must follow the selected mode as defined in `docs/development-modes.md`.
+
+The selected mode applies to the entire task and must be inherited by all specialized Skills involved in that task.
 
 Modes define how the agent approaches implementation. They do not replace task-specific Skills or determine the technical architecture.
 

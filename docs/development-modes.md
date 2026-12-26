@@ -4,9 +4,11 @@
 
 Development modes define the agent's level of autonomy and the developer's degree of involvement during software development.
 
-A mode determines **how responsibility for implementation is distributed** between the developer and the agent. It does not define the task type or prescribe specific implementation steps.
+A mode determines how responsibility for implementation is distributed between the developer and the agent.
 
-Each Skill that supports development modes must define its own supported modes and follow the corresponding global mode definitions.
+A mode does not define the task type or prescribe specific implementation steps.
+
+Development modes are global and apply consistently across the implementation workflow, including all specialized Skills involved in a task.
 
 ## Available Modes
 
@@ -30,7 +32,7 @@ The agent independently implements the entire task according to the specified re
 - Implements production logic and supporting code.
 - Creates or updates relevant tests.
 - Runs tests and verifies that the implementation satisfies the requirements.
-- Reports completed work, test results, and any unresolved issues.
+- Reports completed work, verification results, and any unresolved issues.
 
 The developer is responsible for reviewing the implementation and deciding whether to accept the result.
 
@@ -50,17 +52,62 @@ The agent assists the developer throughout implementation, working collaborative
 
 ## Mode Selection Rules
 
-- The developer must explicitly select a mode when submitting a task to a Skill that supports development modes.
+- The developer must explicitly select a mode when submitting a task that uses development modes.
 - The agent must not infer a mode from the developer's experience, skill level, or task complexity.
-- Each Skill must explicitly declare its supported modes.
-- A Skill must follow the global definition of each supported mode.
-- If a requested mode is not supported by the selected Skill, the agent must inform the developer instead of improvising another workflow.
-- If a mode is required but not specified, the agent must ask the developer to select one before starting the task.
+- The agent must not invent additional development modes.
+- The agent must not silently change the selected mode.
+- If a mode is required but not specified, the agent must ask the developer to select one before starting implementation.
+- If the requested mode cannot be followed because of a technical or architectural restriction, the agent must explain the restriction and wait for the developer's decision when necessary.
+
+## Mode Propagation Across Skills
+
+A selected development mode applies to the entire task, not to an individual Skill.
+
+When a primary Skill coordinates specialized Skills, the selected mode must be propagated to every specialized Skill involved in the task.
+
+For example, when `feature-implementation` coordinates `api-endpoint`, `domain-modeling`, `ef-core-persistence`, and `test-writing`, all involved Skills must follow the same selected mode.
+
+Rules:
+
+- The mode is selected once for the task.
+- Specialized Skills inherit the mode selected for the task.
+- Specialized Skills must not ask the developer to select the mode again when it has already been established.
+- Specialized Skills must not introduce their own development modes.
+- Specialized Skills must not change the selected mode.
+- Each Skill remains responsible for applying its technical procedures within the autonomy boundaries of the selected mode.
+- If a specialized Skill cannot perform part of its responsibility under the selected mode, it must explain the limitation rather than silently switching modes.
+
+When a specialized Skill is invoked independently, it follows the mode explicitly selected for that task, if development modes apply to its workflow.
+
+## Mode Application
+
+The selected mode controls the agent's autonomy, not the technical quality requirements.
+
+All modes must preserve:
+
+- Existing project architecture and conventions.
+- Domain invariants and Aggregate boundaries.
+- Dependency boundaries.
+- Error handling conventions.
+- Persistence rules.
+- Security and authorization requirements.
+- Relevant testing requirements.
+- Global instructions defined in `AGENTS.md`.
+
+A mode does not authorize the agent to violate approval requirements or perform restricted operations.
+
+For example, `full-implementation` does not authorize the agent to install packages, execute database migrations, run Docker, or perform Git operations that require explicit user approval.
 
 ## General Principle
 
-Development modes define the **level of delegation**, not the implementation methodology.
+Development modes define the level of delegation, not the implementation methodology.
 
-The same mode may involve different workflows depending on the selected Skill.
+The same mode may involve different technical workflows depending on the task and the Skills involved.
 
-For example, `template` may involve preparing a Feature structure and integration tests in a Feature-related Skill, while preparing Entities, Value Objects, and unit tests in a Domain-related Skill.
+For example:
+
+- `template` may involve preparing a Feature structure and integration tests in a Feature-related task, or preparing Entities, Value Objects, and Domain Unit Tests in a Domain-related task.
+- `full-implementation` may involve implementing an entire HTTP use case or modifying an existing Domain model with the relevant tests.
+- `guided-implementation` may involve collaboratively designing a Domain operation, implementing a Repository method, or building an Endpoint step by step.
+
+The selected mode remains consistent throughout the task, regardless of how many specialized Skills are involved.

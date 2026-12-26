@@ -203,7 +203,7 @@ Wolverine is configured with a `SaveChangesPolicy`.
 
 For successful Command processing, the policy adds a `SaveChangesAction` to the Wolverine pipeline.
 
-This action persists pending EF Core changes after successful Command execution.
+This action persists pending EF Core changes after successful Command execution, according to the configured pipeline behavior.
 
 Consequently, ordinary Command Handlers must not manually call:
 
@@ -376,8 +376,7 @@ Example:
 
 ```csharp
 public sealed class CreateExampleHandler(
-    IExampleRepository repository,
-    IUnitOfWork unitOfWork)
+    IExampleRepository repository)
 {
     public async Task<ResultBase<Guid>> Handle(
         CreateExampleCommand command,
@@ -388,7 +387,9 @@ public sealed class CreateExampleHandler(
 }
 ```
 
-This example illustrates constructor injection only. Actual dependencies must reflect the current application design.
+The example illustrates constructor injection only. Actual dependencies must reflect the current application design.
+
+Ordinary Command Handlers must not inject `IUnitOfWork` solely to call `SaveChangesAsync`. Persistence is handled by the configured Wolverine `SaveChangesPolicy`.
 
 Do not introduce service locators or resolve dependencies manually inside Handlers.
 
@@ -471,7 +472,7 @@ For ordinary Command processing:
 
 Handlers must not manually call `SaveChangesAsync` for ordinary Command operations.
 
-The application must use the existing Unit of Work abstraction and Wolverine configuration rather than introducing a second persistence lifecycle.
+The application must use the existing persistence abstractions and Wolverine configuration rather than introducing a second persistence lifecycle.
 
 ### 9.2. Transaction Boundaries
 
